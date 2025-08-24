@@ -1,12 +1,30 @@
 import { cn } from "@/lib/utils";
-import { Card } from "./ui/card";
+import { Card } from "@/components/ui/card";
+import React from "react";
 
 interface HomeProps {
   className?: string;
-  displayText: string;
 }
 
-export const Home = ({ className, displayText }: HomeProps) => {
+export const Home = ({ className }: HomeProps) => {
+  const [displayText, setDisplayText] = React.useState("");
+
+  const fullText = "Welcome to my digital realm...";
+
+  React.useEffect(() => {
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i < fullText.length) {
+        setDisplayText(fullText.slice(0, i + 1));
+        i++;
+      } else {
+        clearInterval(timer);
+      }
+    }, 100);
+
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className={cn("space-y-8", className)}>
       <div className="text-center space-y-4">

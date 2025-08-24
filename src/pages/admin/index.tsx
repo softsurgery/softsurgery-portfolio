@@ -5,11 +5,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Nav } from "@/components/layout/Nav";
 import { Header } from "@/components/layout/Header";
+import { UserPortal } from "@/components/admin/users/UserPortal";
 
 export default function AdminPanel() {
   const [currentSection, setCurrentSection] = useState("dashboard");
   const [displayText, setDisplayText] = useState("");
-  const [systemStatus, setSystemStatus] = useState("ONLINE");
 
   const fullText = "Admin Control Panel v2.1.0";
 
@@ -99,166 +99,16 @@ export default function AdminPanel() {
     { time: "14:22:08", level: "INFO", message: "System health check passed" },
   ];
 
-  const navItems = [
-    { id: "dashboard", label: "./dashboard", icon: "◉" },
-    { id: "users", label: "./users", icon: "👤" },
-    { id: "projects", label: "./projects", icon: "📁" },
-    { id: "logs", label: "./logs", icon: "📋" },
-    { id: "settings", label: "./settings", icon: "⚙" },
-  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground font-mono">
       <Header />
       <div className="flex">
-        {/* Sidebar Navigation */}
-        <Nav
-          items={navItems}
-          currentSection={currentSection}
-          setCurrentSection={setCurrentSection}
-        />
-
         {/* Main Content */}
-        <main className="flex-1 p-8">
-          {currentSection === "dashboard" && (
-            <div className="space-y-8">
-              <div className="space-y-4">
-                <h1 className="text-3xl font-bold text-primary glow-text">
-                  {displayText}
-                  <span className="cursor-blink">|</span>
-                </h1>
-                <p className="text-muted-foreground">
-                  &gt; Administrative Control Interface
-                </p>
-              </div>
+        <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto">
+          {currentSection === "dashboard" && <div></div>}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="p-6 bg-card border-primary/20">
-                  <h3 className="text-lg text-primary mb-4">
-                    &gt; System Resources
-                  </h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>CPU Usage:</span>
-                      <span className="text-secondary">23%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Memory:</span>
-                      <span className="text-secondary">4.2GB / 16GB</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Disk:</span>
-                      <span className="text-secondary">156GB / 500GB</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Network:</span>
-                      <span className="text-primary">STABLE</span>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="p-6 bg-card border-primary/20">
-                  <h3 className="text-lg text-primary mb-4">
-                    &gt; Active Sessions
-                  </h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Total Users:</span>
-                      <span className="text-primary">2,394</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Admin Sessions:</span>
-                      <span className="text-secondary">3</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Guest Sessions:</span>
-                      <span className="text-secondary">47</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Avg. Session:</span>
-                      <span className="text-secondary">12m 34s</span>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="p-6 bg-card border-primary/20">
-                  <h3 className="text-lg text-primary mb-4">
-                    &gt; Security Status
-                  </h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Firewall:</span>
-                      <span className="text-primary">ACTIVE</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>SSL Cert:</span>
-                      <span className="text-primary">VALID</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Failed Logins:</span>
-                      <span className="text-secondary">12</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Last Scan:</span>
-                      <span className="text-secondary">2h ago</span>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {currentSection === "users" && (
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h2 className="text-2xl text-primary">&gt; User Management</h2>
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/80">
-                  + Add User
-                </Button>
-              </div>
-              <Card className="p-6 bg-card">
-                <div className="space-y-4">
-                  {users.map((user) => (
-                    <div
-                      key={user.id}
-                      className="flex items-center justify-between p-4 bg-muted/20 rounded border border-border hover:border-primary/40 transition-all"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-3">
-                          <span className="text-primary font-bold">
-                            {user.username}
-                          </span>
-                          <span className="text-xs bg-secondary text-secondary-foreground px-2 py-1 rounded">
-                            {user.role}
-                          </span>
-                          <span
-                            className={`text-xs px-2 py-1 rounded ${
-                              user.status === "ACTIVE"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {user.status}
-                          </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          Last login: {user.lastLogin}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="destructive">
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </div>
-          )}
+          {currentSection === "users" && <UserPortal />}
 
           {currentSection === "projects" && (
             <div className="space-y-6">

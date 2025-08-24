@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { Card } from "./ui/card";
-import { Button } from "./ui/button";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 interface ContactProps {
   className?: string;

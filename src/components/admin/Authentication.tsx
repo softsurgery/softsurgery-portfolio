@@ -15,12 +15,25 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/api";
 import { ServerErrorResponse } from "@/types";
+import { useRouter } from "next/router";
+import { useAuthPersistStore } from "@/hooks/useAuthPersistStore";
+
+interface SuccessResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    email: string;
+  };
+}
 
 interface AuthenticationProps {
   className?: string;
 }
 
 export const Authentication = ({ className }: AuthenticationProps) => {
+  const router = useRouter();
+  const authPersistStore = useAuthPersistStore();
   const [payload, setPayload] = React.useState({
     email: "",
     password: "",
@@ -28,11 +41,14 @@ export const Authentication = ({ className }: AuthenticationProps) => {
 
   const { mutate, isPending } = useMutation({
     mutationFn: async () => api.auth.access(payload),
-    onSuccess: () => {
+    onSuccess: (data: SuccessResponse) => {
+      router.push("admin");
+      authPersistStore.setAuthenticated(true);
+      authPersistStore.setAccessToken(data.accessToken);
+      authPersistStore.setRefreshToken(data.refreshToken);
       toast.success("Welcome back");
     },
     onError: (error: ServerErrorResponse) => {
-      console.error(error);
       toast.error(error.response?.data?.error);
     },
   });

@@ -1,3 +1,4 @@
+import Application from "@/components/Application";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "@/styles/globals.css";
@@ -15,7 +16,7 @@ export default function App({ Component, pageProps }: AppProps) {
       disableTransitionOnChange
     >
       <QueryClientProvider client={queryClient}>
-        <Component {...pageProps} />
+        <Application Component={Component} pageProps={pageProps} />
         <Toaster />
       </QueryClientProvider>
     </ThemeProvider>
