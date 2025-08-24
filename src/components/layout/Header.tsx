@@ -1,11 +1,13 @@
 import { cn } from "@/lib/utils";
-import { ModeToggle } from "../shared/ModeToggle";
+import { ThemeSwitcher } from "../ui/theme-switcher";
+import { useTheme } from "next-themes";
 
 interface HeaderProps {
   className?: string;
 }
 
 export const Header = ({ className }: HeaderProps) => {
+  const { theme, setTheme } = useTheme();
   return (
     <header
       className={cn(
@@ -21,7 +23,10 @@ export const Header = ({ className }: HeaderProps) => {
         </div>
         <span className="text-muted-foreground">user@portfolio:~$</span>
       </div>
-      <ModeToggle />
+      <ThemeSwitcher
+        value={theme as "light" | "dark" | "system"}
+        onChange={setTheme}
+      />
     </header>
   );
 };

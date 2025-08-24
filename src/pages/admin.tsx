@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Nav } from "@/components/layout/Nav";
+import { Header } from "@/components/layout/Header";
 
 export default function AdminPanel() {
   const [currentSection, setCurrentSection] = useState("dashboard");
@@ -108,32 +109,7 @@ export default function AdminPanel() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-mono">
-      {/* Terminal Header */}
-      <header className="border-b border-border p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex gap-1">
-              <div className="w-3 h-3 rounded-full bg-destructive"></div>
-              <div className="w-3 h-3 rounded-full bg-secondary"></div>
-              <div className="w-3 h-3 rounded-full bg-primary"></div>
-            </div>
-            <span className="text-muted-foreground">root@admin-panel:~#</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
-              System Status:
-            </span>
-            <span
-              className={`text-sm font-bold ${
-                systemStatus === "ONLINE" ? "text-primary" : "text-destructive"
-              }`}
-            >
-              {systemStatus}
-            </span>
-          </div>
-        </div>
-      </header>
-
+      <Header />
       <div className="flex">
         {/* Sidebar Navigation */}
         <Nav
