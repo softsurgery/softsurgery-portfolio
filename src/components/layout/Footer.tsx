@@ -13,8 +13,7 @@ export const Footer = ({ className }: FooterProps) => {
       )}
     >
       <p>
-        &gt; Built with passion and lots of coffee | ©
-        {new Date().getFullYear()}
+        &gt; Built with passion and lots of coffee | ©{new Date().getFullYear()}
       </p>
     </footer>
   );

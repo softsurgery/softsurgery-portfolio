@@ -42,6 +42,7 @@ export default function RetroPortfolio() {
               { id: "about", label: "./about", icon: "i" },
               { id: "projects", label: "./projects", icon: "#" },
               { id: "skills", label: "./skills", icon: "*" },
+              { id: "articles", label: "./articles", icon: "^" },
               { id: "contact", label: "./contact", icon: "@" },
             ].map((item) => (
               <button

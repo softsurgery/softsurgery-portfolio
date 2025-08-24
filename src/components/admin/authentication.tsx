@@ -10,12 +10,41 @@ import { cn } from "@/lib/utils";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
+import React from "react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "@/api";
+import { ServerErrorResponse } from "@/types";
 
 interface AuthenticationProps {
   className?: string;
 }
 
 export const Authentication = ({ className }: AuthenticationProps) => {
+  const [payload, setPayload] = React.useState({
+    email: "",
+    password: "",
+  });
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: async () => api.auth.access(payload),
+    onSuccess: () => {
+      toast.success("Welcome back");
+    },
+    onError: (error: ServerErrorResponse) => {
+      console.error(error);
+      toast.error(error.response?.data?.error);
+    },
+  });
+
+  const handleSubmit = async () => {
+    if (payload.email === "" || payload.password === "") {
+      toast.error("Please enter both your email and password");
+      return;
+    }
+    mutate();
+  };
+
   return (
     <div
       className={`bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10 ${className}`}
@@ -36,26 +65,35 @@ export const Authentication = ({ className }: AuthenticationProps) => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form>
-                <div className="grid gap-6">
-                  <div className="grid gap-3">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="m@example.com"
-                      required
-                    />
-                  </div>
-                  <div className="grid gap-3">
-                    <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" required />
-                  </div>
-                  <Button type="submit" className="w-full">
-                    Login
-                  </Button>
+              <div className="grid gap-6">
+                <div className="grid gap-3">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="m@example.com"
+                    value={payload.email}
+                    onChange={(e) =>
+                      setPayload({ ...payload, email: e.target.value })
+                    }
+                  />
                 </div>
-              </form>
+                <div className="grid gap-3">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    value={payload.password}
+                    onChange={(e) =>
+                      setPayload({ ...payload, password: e.target.value })
+                    }
+                  />
+                </div>
+                <Button className="w-full" onClick={handleSubmit}>
+                  Enter
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
