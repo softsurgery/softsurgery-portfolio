@@ -20,6 +20,7 @@ export interface User {
   email: string;
   password: string;
   role: UserRole;
+  description: string | null;
   profile?: UserProfile | null;
   projects?: Project[];
   articles?: Article[];

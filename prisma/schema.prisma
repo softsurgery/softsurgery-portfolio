@@ -54,10 +54,11 @@ enum UserRole {
 // User & Profile
 // =========================
 model User {
-    id       String   @id @default(cuid())
-    email    String   @unique
-    password String
-    role     UserRole @default(USER)
+    id          String   @id @default(cuid())
+    email       String   @unique
+    password    String
+    role        UserRole @default(USER)
+    description String?
 
     profile  UserProfile?
     projects Project[]
