@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Nav } from "@/components/layout/Nav";
 
 export default function AdminPanel() {
   const [currentSection, setCurrentSection] = useState("dashboard");
@@ -97,6 +98,14 @@ export default function AdminPanel() {
     { time: "14:22:08", level: "INFO", message: "System health check passed" },
   ];
 
+  const navItems = [
+    { id: "dashboard", label: "./dashboard", icon: "◉" },
+    { id: "users", label: "./users", icon: "👤" },
+    { id: "projects", label: "./projects", icon: "📁" },
+    { id: "logs", label: "./logs", icon: "📋" },
+    { id: "settings", label: "./settings", icon: "⚙" },
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground font-mono">
       {/* Terminal Header */}
@@ -127,30 +136,11 @@ export default function AdminPanel() {
 
       <div className="flex">
         {/* Sidebar Navigation */}
-        <nav className="w-64 border-r border-border p-4 min-h-screen">
-          <div className="space-y-2">
-            {[
-              { id: "dashboard", label: "./dashboard", icon: "◉" },
-              { id: "users", label: "./users", icon: "👤" },
-              { id: "projects", label: "./projects", icon: "📁" },
-              { id: "logs", label: "./logs", icon: "📋" },
-              { id: "settings", label: "./settings", icon: "⚙" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setCurrentSection(item.id)}
-                className={`w-full text-left p-2 rounded transition-all hover:bg-accent hover:text-accent-foreground hover:glow-text ${
-                  currentSection === item.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground"
-                }`}
-              >
-                <span className="text-secondary mr-2">{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </nav>
+        <Nav
+          items={navItems}
+          currentSection={currentSection}
+          setCurrentSection={setCurrentSection}
+        />
 
         {/* Main Content */}
         <main className="flex-1 p-8">
