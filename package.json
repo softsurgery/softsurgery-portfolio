@@ -1,9 +1,10 @@
 {
-  "name": "next-sample-shadcn",
-  "version": "0.1.0",
+  "name": "softsurgery-portfolio",
+  "version": "0.0.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "postinstall": "prisma generate && prisma migrate deploy && yarn seed:admin",
     "seed:admin": "ts-node --project tsconfig.local.json src/lib/seeders/admin.seed.ts",
     "build": "next build",
     "start": "next start",
