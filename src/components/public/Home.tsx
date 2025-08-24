@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
 import React from "react";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface HomeProps {
   className?: string;
@@ -27,6 +27,11 @@ export const Home = ({ className }: HomeProps) => {
 
   return (
     <div className={cn("space-y-8", className)}>
+      <Avatar className="w-32 h-32 rounded-full mx-auto">
+        <AvatarImage src="https://github.com/shadcn.png" />
+        <AvatarFallback>CN</AvatarFallback>
+      </Avatar>
+
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold text-primary glow-text">
           {displayText}
@@ -36,26 +41,6 @@ export const Home = ({ className }: HomeProps) => {
           &gt; Full Stack Developer | Code Architect | Digital Craftsman
         </p>
       </div>
-
-      <Card className="p-6 bg-card border-primary/20">
-        <div className="space-y-4">
-          <h2 className="text-xl text-primary">&gt; System Status</h2>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              Status: <span className="text-primary">ONLINE</span>
-            </div>
-            <div>
-              Uptime: <span className="text-secondary">99.9%</span>
-            </div>
-            <div>
-              Projects: <span className="text-primary">42</span>
-            </div>
-            <div>
-              Coffee: <span className="text-secondary">∞</span>
-            </div>
-          </div>
-        </div>
-      </Card>
     </div>
   );
 };

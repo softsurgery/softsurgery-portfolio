@@ -2,14 +2,14 @@ import { useDialog } from "@/components/shared/Dialogs";
 import { Button } from "@/components/ui/button";
 
 interface UserDeleteDialogProps {
-  userFullname?: string;
+  identifier?: string;
   deleteUser?: () => void;
   reset?: () => void;
   isDeletePending?: boolean;
 }
 
 export const useUserDeleteDialog = ({
-  userFullname,
+  identifier,
   deleteUser,
   reset,
   isDeletePending,
@@ -21,7 +21,7 @@ export const useUserDeleteDialog = ({
   } = useDialog({
     title: (
       <div className="leading-normal">
-        Delete User <span className="font-light">{userFullname}</span> ?
+        Delete User <span className="font-light">{identifier}</span> ?
       </div>
     ),
     description: <div>Are you sure you want to delete this user?</div>,

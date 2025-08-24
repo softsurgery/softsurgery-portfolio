@@ -19,7 +19,7 @@ const findPaginated = async ({
   if (search) params.search = search;
   if (filter) params.filter = filter;
 
-  const response = await axios.get<Paginated<User>>(`api/users/list`, {
+  const response = await axios.get<Paginated<User>>(`/api/users/list`, {
     params,
   });
 

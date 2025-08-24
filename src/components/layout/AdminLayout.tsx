@@ -3,6 +3,8 @@
 import { Nav } from "@/components/layout/Nav";
 import { Header } from "@/components/layout/Header";
 import { cn } from "@/lib/utils";
+import React from "react";
+import { SubFooter, SubFooterContext } from "./SubFooter";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -18,20 +20,32 @@ export const AdminLayout = ({ children, className }: AdminLayoutProps) => {
     { id: "settings", label: "./settings", icon: "⚙", url: "/admin/settings" },
   ];
 
+  const [content, setContent] = React.useState<React.ReactNode>(null);
+  const footerContext = {
+    content,
+    setContent,
+    clearContent: () => {
+      setContent?.(null);
+    },
+  };
+
   return (
-    <div
-      className={cn(
-        "flex flex-col flex-1 overflow-hidden min-h-screen max-h-screen bg-background text-foreground font-mono",
-        className
-      )}
-    >
-      <Header />
-      <div className="flex">
-        <Nav items={navItems} />
-        <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto">
-          {children}
-        </main>
+    <SubFooterContext.Provider value={footerContext}>
+      <div
+        className={cn(
+          "flex flex-col flex-1 overflow-hidden min-h-screen max-h-screen bg-background text-foreground font-mono",
+          className
+        )}
+      >
+        <Header />
+        <div className="flex flex-1 overflow-hidden">
+          <Nav items={navItems} />
+          <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto">
+            {children}
+            {content && <SubFooter />}
+          </main>
+        </div>
       </div>
-    </div>
+    </SubFooterContext.Provider>
   );
 };

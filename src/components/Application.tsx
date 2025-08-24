@@ -22,7 +22,7 @@ function Application({ className, Component, pageProps }: ApplicationProps) {
     router.pathname === "/auth" ? (
       <Component {...pageProps} />
     ) : authPersistStore.isAuthenticated &&
-      router.pathname.includes("/admin") ? (
+      router.pathname.includes("admin") ? (
       <AdminLayout>
         <Component {...pageProps} />
       </AdminLayout>
