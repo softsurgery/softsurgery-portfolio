@@ -3,7 +3,7 @@
 import React from "react";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { Nav } from "@/components/layout/Nav";
+import { Nav, NavProvider } from "@/components/layout/Nav";
 import { cn } from "@/lib/utils";
 
 interface LayoutProps {
@@ -22,20 +22,22 @@ export const Layout = ({ children, className }: LayoutProps) => {
   ];
 
   return (
-    <div
-      className={cn(
-        "flex flex-col flex-1 overflow-hidden min-h-screen max-h-screen bg-background text-foreground font-mono",
-        className
-      )}
-    >
-      <Header />
-      <div className="flex flex-row flex-1 overflow-hidden">
-        <Nav items={navItems} />
-        <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto no-scrollbar">
-          {children}
-        </main>
+    <NavProvider>
+      <div
+        className={cn(
+          "flex flex-col flex-1 overflow-hidden min-h-screen max-h-screen bg-background text-foreground font-mono",
+          className
+        )}
+      >
+        <Header />
+        <div className="flex flex-row flex-1 overflow-hidden">
+          <Nav items={navItems} />
+          <main className="flex flex-col flex-1 overflow-auto p-4 sm:p-8 container mx-auto no-scrollbar">
+            {children}
+          </main>
+        </div>
+        <Footer />
       </div>
-      <Footer />
-    </div>
+    </NavProvider>
   );
 };
