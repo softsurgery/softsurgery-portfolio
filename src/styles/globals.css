@@ -179,4 +179,22 @@ body {
     -ms-overflow-style: none; /* IE and Edge */
     scrollbar-width: none; /* Firefox */
   }
+
+  @keyframes blink {
+    0%,
+    50%,
+    100% {
+      opacity: 1;
+    }
+    25%,
+    75% {
+      opacity: 0;
+    }
+  }
+
+  .cursor-blink {
+    display: inline-block;
+    background-color: currentColor;
+    animation: blink 2s step-start infinite;
+  }
 }
