@@ -21,6 +21,7 @@ export interface User {
   password: string;
   role: UserRole;
   description: string | null;
+  isActive: boolean;
   profile?: UserProfile | null;
   projects?: Project[];
   articles?: Article[];

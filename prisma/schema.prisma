@@ -59,6 +59,7 @@ model User {
     password    String
     role        UserRole @default(USER)
     description String?
+    isActive    Boolean  @default(true)
 
     profile  UserProfile?
     projects Project[]

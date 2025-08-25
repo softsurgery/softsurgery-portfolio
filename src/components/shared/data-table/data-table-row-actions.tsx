@@ -92,7 +92,7 @@ export function DataTableRowActions<TData>({
             }
           >
             <Edit />
-            <span className="mx-1">Edit</span>
+            <span className="mx-1 text-xs">Edit</span>
           </DropdownMenuItem>
         )}
 
@@ -103,7 +103,7 @@ export function DataTableRowActions<TData>({
             }
           >
             <Trash2 />
-            <span className="mx-1">Delete</span>
+            <span className="mx-1 text-xs">Delete</span>
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
