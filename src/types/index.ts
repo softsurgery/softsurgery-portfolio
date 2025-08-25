@@ -1,4 +1,5 @@
 export * from "./server-types";
+export * from "./tempo-types";
 
 export type ProjectStatus =
   | "PLANNING"
@@ -127,6 +128,15 @@ export interface Messages {
   subject: string;
   content: string;
   status: MessageStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}
+
+export interface DataStoreEntity {
+  id: string;
+  name: string;
+  data: JsonValue;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;

@@ -5,9 +5,9 @@ generator client {
     provider = "prisma-client-js"
 }
 
-// generator typescriptInterfaces {
-//     provider = "prisma-generator-typescript-interfaces"
-// }
+generator typescriptInterfaces {
+    provider = "prisma-generator-typescript-interfaces"
+}
 
 datasource db {
     provider = "mysql"
@@ -193,6 +193,17 @@ model Messages {
     content String
     status  MessageStatus @default(NEW)
 
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @default(now()) @updatedAt
+    deletedAt DateTime?
+
+    @@index([deletedAt])
+}
+
+model DataStoreEntity {
+    id        String    @id @default(cuid())
+    name      String
+    data      Json
     createdAt DateTime  @default(now())
     updatedAt DateTime  @default(now()) @updatedAt
     deletedAt DateTime?
