@@ -200,7 +200,7 @@ export const Home = ({ className }: HomeProps) => {
                         </div>
                         <Badge
                           variant="outline"
-                          className="border-blue-400 text-blue-400 mt-2 md:mt-0"
+                          className="border-blue-400 text-blue-400 mt-2 md:mt-0 w-fit"
                         >
                           {`${format(
                             job.start ? new Date(job.start) : new Date(),
@@ -268,7 +268,7 @@ export const Home = ({ className }: HomeProps) => {
                 </div>
                 <Badge
                   variant="outline"
-                  className="border-blue-400 text-blue-400 mt-2 md:mt-0"
+                  className="border-blue-400 text-blue-400 mt-2 md:mt-0 w-fit"
                 >
                   {`${format(
                     edu.start ? new Date(edu.start) : new Date(),
