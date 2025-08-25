@@ -73,22 +73,22 @@ export const Home = ({ className }: HomeProps) => {
   return (
     <div className={cn("space-y-8", className)}>
       <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold text-primary glow-text">
-          {displayText}
-          <span className="cursor-blink">|</span>
-        </h1>
         <AvatarGroup
           className="flex justify-center p-4"
           size={200}
           overlap={50}
           avatars={core?.avatars.map((src) => ({ src }))}
         />
+        <h1 className="text-md sm:text-2xl font-bold text-primary glow-text">
+          {displayText}
+          <span className="cursor-blink">|</span>
+        </h1>
         <p
-          className="text-xl"
+          className="text-sm sm:text-xl"
           dangerouslySetInnerHTML={{ __html: core?.identifier }}
         ></p>
         <p
-          className="text-xl text-muted-foreground"
+          className="text-sm sm:text-xl text-muted-foreground"
           dangerouslySetInnerHTML={{ __html: core?.position }}
         ></p>
       </div>
