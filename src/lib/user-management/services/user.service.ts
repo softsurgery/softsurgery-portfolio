@@ -1,14 +1,20 @@
 import { IQueryObject } from "@/lib/prisma/interfaces/query-params";
 import { Paginated } from "@/lib/prisma/interfaces/pagination";
 import { User } from "@/types";
-import { UserRepository } from "./repository";
-import { hashPassword } from "../hash.lib";
+import { UserRepository } from "../repositories/user.repository";
+import { hashPassword } from "@/lib/hash.lib";
+import { UserProfileService } from "./user-profile.service";
 
 export class UserService {
   private userRepository: UserRepository;
+  private userProfileService: UserProfileService;
 
-  constructor(userRepository: UserRepository) {
+  constructor(
+    userRepository: UserRepository,
+    userProfileService: UserProfileService
+  ) {
     this.userRepository = userRepository;
+    this.userProfileService = userProfileService;
   }
 
   async getPaginatedUsers(queryObject: IQueryObject): Promise<Paginated<User>> {
@@ -38,9 +44,7 @@ export class UserService {
     const hashedPassword = data.password && (await hashPassword(data.password));
     data.password = hashedPassword;
 
-    const user = await this.userRepository.create(data);
-
-    return user;
+    return this.userRepository.create(data);
   }
 
   async updateUser(id: string, data: Partial<User>): Promise<User> {
@@ -57,5 +61,17 @@ export class UserService {
 
   async countUsers(where: any = {}): Promise<number> {
     return this.userRepository.count(where);
+  }
+
+  //Extended methods
+  async createUserWithProfile(data: Partial<User>): Promise<User> {
+    const user = await this.createUser(data);
+    await this.userProfileService.createUserProfile({
+      userId: user.id,
+      firstName: data.profile?.firstName,
+      lastName: data.profile?.lastName,
+      bio: data.profile?.bio,
+    });
+    return user;
   }
 }

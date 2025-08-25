@@ -7,16 +7,29 @@ async function main() {
   const start = new Date();
   console.log("Seeding Admin...");
   const hashedPassword = await hashPassword("admin");
-  await prisma.user.createMany({
-    data: [
-      {
+  let user = await prisma.user.findFirst({
+    where: {
+      email: "admin@example.com",
+    },
+  });
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
         email: "admin@example.com",
         password: hashedPassword,
         role: UserRole.ADMIN,
       },
-    ],
-    skipDuplicates: true,
-  });
+    });
+
+    await prisma.userProfile.create({
+      data: {
+        userId: user.id,
+        firstName: "",
+        lastName: "",
+        bio: "Admin user",
+      },
+    });
+  }
 
   const end = new Date();
   console.log(`Seeding completed: ${end.getTime() - start.getTime()}ms`);

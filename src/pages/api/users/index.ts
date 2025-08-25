@@ -13,7 +13,7 @@ export default async function handler(
         return res.status(200).json(users);
       }
       case "POST": {
-        const user = await userService.createUser(req.body);
+        const user = await userService.createUserWithProfile(req.body);
         return res.status(201).json({
           message: "User Created Successfully",
           code: 200,

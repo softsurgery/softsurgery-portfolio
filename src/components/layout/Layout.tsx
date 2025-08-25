@@ -5,7 +5,6 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { Nav } from "@/components/layout/Nav";
 import { cn } from "@/lib/utils";
-import { url } from "inspector";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -32,7 +31,7 @@ export const Layout = ({ children, className }: LayoutProps) => {
       <Header />
       <div className="flex flex-row flex-1 overflow-hidden">
         <Nav items={navItems} />
-        <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto">
+        <main className="flex flex-col flex-1 overflow-auto p-8 container mx-auto no-scrollbar">
           {children}
         </main>
       </div>

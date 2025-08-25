@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "postinstall": "prisma db push && yarn seed:admin",
+    "postinstall": "prisma db push && yarn seed:admin && yarn seed:data-store",
     "seed:admin": "ts-node --project tsconfig.local.json src/lib/seeders/admin.seed.ts",
+    "seed:data-store": "ts-node --project tsconfig.local.json src/lib/seeders/data-store.seed.ts",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

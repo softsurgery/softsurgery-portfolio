@@ -1,7 +1,7 @@
 import { User } from "@/types";
 import jwt from "jsonwebtoken";
-import { UserService } from "./user/service";
 import { comparePasswords } from "./hash.lib";
+import { UserService } from "./user-management/services/user.service";
 
 export class AuthService {
   private userService: UserService;
