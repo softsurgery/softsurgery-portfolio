@@ -1,6 +1,5 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "../ui/button";
 import {
   ChevronRight,
@@ -9,6 +8,7 @@ import {
   Github,
   Linkedin,
   Mail,
+  X,
   Zap,
 } from "lucide-react";
 import { Card } from "../ui/card";
@@ -16,6 +16,8 @@ import { Badge } from "../ui/badge";
 import { useDataStore } from "@/hooks/content/useDataStore";
 import { format } from "date-fns";
 import { Certification, Core, Education, Experience } from "@/types";
+import { AvatarGroup } from "../ui/avatar-group";
+import { TwitterLogoIcon } from "@radix-ui/react-icons";
 
 interface HomeProps {
   className?: string;
@@ -75,10 +77,12 @@ export const Home = ({ className }: HomeProps) => {
           {displayText}
           <span className="cursor-blink">|</span>
         </h1>
-        <Avatar className="w-32 h-32 rounded-full mx-auto">
-          <AvatarImage src="https://github.com/shadcn.png" />
-          <AvatarFallback>CN</AvatarFallback>
-        </Avatar>
+        <AvatarGroup
+          className="flex justify-center p-4"
+          size={200}
+          overlap={50}
+          avatars={core?.avatars.map((src) => ({ src }))}
+        />
         <p
           className="text-xl"
           dangerouslySetInnerHTML={{ __html: core?.identifier }}
@@ -102,7 +106,7 @@ export const Home = ({ className }: HomeProps) => {
         <Button
           variant="outline"
           size="sm"
-          className="border-green-400 text-green-400 hover:bg-green-400 hover:text-black bg-transparent"
+          className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-black bg-transparent"
           onClick={() => window.open(core.socials.linkedin, "_blank")}
         >
           <Linkedin size={16} className="mr-2" />
@@ -111,7 +115,15 @@ export const Home = ({ className }: HomeProps) => {
         <Button
           variant="outline"
           size="sm"
-          className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-black bg-transparent"
+          className="border-cyan-600 text-cyan-400 hover:bg-cyan-400 hover:text-black bg-transparent"
+          onClick={() => window.open(core.socials.twitter, "_blank")}
+        >
+          <TwitterLogoIcon className="mr-2" /> Twitter
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-red-400 text-red-400 hover:bg-red-400 hover:text-black bg-transparent"
           onClick={() => window.open(`mailto:${core.socials.mail}`, "_self")}
         >
           <Mail size={16} className="mr-2" />
@@ -184,9 +196,7 @@ export const Home = ({ className }: HomeProps) => {
                           <p className="text-lg text-orange-400 font-medium">
                             {job.company}
                           </p>
-                          <p className="text-gray-400 text-sm">
-                            {job.location}
-                          </p>
+                          <p className="text-sm">{job.location}</p>
                         </div>
                         <Badge
                           variant="outline"
@@ -207,7 +217,7 @@ export const Home = ({ className }: HomeProps) => {
                           (achievement: any, i: number) => (
                             <li
                               key={i}
-                              className="text-gray-300 text-sm flex items-start gap-2"
+                              className="text-sm flex items-start gap-2"
                             >
                               <span className="text-green-400 mt-1">•</span>
                               {achievement}
@@ -219,7 +229,7 @@ export const Home = ({ className }: HomeProps) => {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="border-gray-600 text-gray-300 hover:bg-green-400 hover:text-black"
+                          className="hover:bg-green-400 hover:text-black"
                           onClick={() => toggleJob(index)}
                         >
                           {isExpanded ? "Show Less" : "Show More"}
@@ -249,7 +259,7 @@ export const Home = ({ className }: HomeProps) => {
                   <p className="text-lg text-orange-400 font-medium">
                     {edu.institution}
                   </p>
-                  <p className="text-gray-400 text-sm">{edu.location}</p>
+                  <p className="text-sm">{edu.location}</p>
                   {edu.description && (
                     <p className="text-blue-400 text-sm mt-1">
                       {edu.description}
@@ -270,11 +280,7 @@ export const Home = ({ className }: HomeProps) => {
               </div>
               <div className="flex flex-wrap gap-2">
                 {edu.skills.map((course: any, i: number) => (
-                  <Badge
-                    key={i}
-                    variant="outline"
-                    className="border-gray-600 text-gray-300 text-xs"
-                  >
+                  <Badge key={i} variant="secondary" className="text-xs">
                     {course}
                   </Badge>
                 ))}
@@ -309,17 +315,15 @@ export const Home = ({ className }: HomeProps) => {
                   className={`${
                     cert.status === "Active"
                       ? "border-green-400 text-green-400"
-                      : "border-gray-400 text-gray-400"
+                      : "border-gray-400"
                   } text-xs`}
                 >
                   {cert.status}
                 </Badge>
               </div>
               <div className="space-y-1">
-                <p className="text-gray-400 text-xs">Issued: {cert.date}</p>
-                <p className="text-gray-500 text-xs font-mono">
-                  ID: {cert.credentialId}
-                </p>
+                <p className="text-xs">Issued: {cert.date}</p>
+                <p className="text-xs font-mono">ID: {cert.credentialId}</p>
               </div>
             </Card>
           ))}
@@ -329,9 +333,7 @@ export const Home = ({ className }: HomeProps) => {
         <h2 className="text-2xl font-bold text-orange-400 mb-4">
           Ready to collaborate?
         </h2>
-        <p className="text-gray-300 mb-6">
-          Let&apos;s build something amazing together
-        </p>
+        <p className="mb-6">Let&apos;s build something amazing together</p>
         <div className="flex justify-center gap-4">
           <Button className="bg-orange-500 hover:bg-orange-600 text-black font-semibold">
             View My Work

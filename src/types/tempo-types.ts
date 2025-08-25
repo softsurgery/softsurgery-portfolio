@@ -4,12 +4,14 @@ export interface Core {
   socials: {
     github: string;
     linkedin: string;
+    twitter: string;
     mail: string;
   };
   summary: {
     projectsCount: number;
     experienceCount: number;
   };
+  avatars: string[];
 }
 
 export interface Experience {
