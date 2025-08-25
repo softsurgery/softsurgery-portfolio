@@ -93,7 +93,7 @@ export const Home = ({ className }: HomeProps) => {
         ></p>
       </div>
 
-      <div className="flex justify-center gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 w-full lg:w-fit mx-auto">
         <Button
           variant="outline"
           size="sm"

@@ -1,6 +1,8 @@
 import { cn } from "@/lib/utils";
 import { ThemeSwitcher } from "../ui/theme-switcher";
 import { useTheme } from "next-themes";
+import { useNav } from "./Nav";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 interface HeaderProps {
   className?: string;
@@ -8,6 +10,8 @@ interface HeaderProps {
 
 export const Header = ({ className }: HeaderProps) => {
   const { theme, setTheme } = useTheme();
+  const { open } = useNav();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
   return (
     <header
       className={cn(
@@ -16,7 +20,12 @@ export const Header = ({ className }: HeaderProps) => {
       )}
     >
       <div className="flex items-center gap-2">
-        <div className="flex gap-1">
+        <div
+          className="flex gap-1 cursor-pointer hover:opacity-80"
+          onClick={() => {
+            !isDesktop && open();
+          }}
+        >
           <div className="w-3 h-3 rounded-full bg-destructive"></div>
           <div className="w-3 h-3 rounded-full bg-secondary"></div>
           <div className="w-3 h-3 rounded-full bg-primary"></div>
