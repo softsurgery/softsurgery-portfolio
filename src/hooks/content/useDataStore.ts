@@ -11,6 +11,7 @@ export const useDataStore = <T = any[]>(name: string, enabled?: boolean) => {
     queryKey: ["data-store", name],
     queryFn: () => api.dataStore.findByName(name),
     enabled: enabled && !!name,
+    refetchOnWindowFocus: false,
   });
 
   const dataStore = React.useMemo<T>(() => {
