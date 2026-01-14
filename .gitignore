@@ -6,6 +6,9 @@
 .pnp.js
 .yarn/install-state.gz
 
+/.idea/*
+!/.idea/runConfigurations
+
 # testing
 /coverage
 
@@ -35,5 +38,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-// Local data
-data.json
+.env
+
+/media
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
