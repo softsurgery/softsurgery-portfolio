@@ -1,18 +1,18 @@
-import * as React from "react";
-import { Avatar, AvatarImage, AvatarFallback } from "./avatar";
-import { cn } from "@/lib/utils";
+import * as React from 'react'
+import { Avatar, AvatarImage, AvatarFallback } from './avatar'
+import { cn } from '@/lib/utils'
 
 interface AvatarData {
-  src?: string;
-  fallback?: string;
-  alt?: string;
+  src?: string
+  fallback?: string
+  alt?: string
 }
 
 interface AvatarGroupProps {
-  className?: string;
-  avatars: AvatarData[];
-  size?: number;
-  overlap?: number;
+  className?: string
+  avatars: AvatarData[]
+  size?: number
+  overlap?: number
 }
 
 export const AvatarGroup: React.FC<AvatarGroupProps> = ({
@@ -21,12 +21,12 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
   size = 40,
   overlap = 12,
 }) => {
-  const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null)
 
   return (
-    <div className={cn("flex items-center", className)}>
+    <div className={cn('flex items-center', className)}>
       {avatars.map((avatar, index) => {
-        const isHovered = hoveredIndex === index;
+        const isHovered = hoveredIndex === index
 
         return (
           <div
@@ -41,20 +41,20 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
           >
             <Avatar
               className={cn(
-                "transition-transform duration-300 cursor-pointer border-2",
-                isHovered && "scale-110"
+                'transition-transform duration-300 cursor-pointer border-2',
+                isHovered && 'scale-110',
               )}
               style={{ width: size, height: size }}
             >
               {avatar.src ? (
-                <AvatarImage src={avatar.src} alt={avatar.alt || "Avatar"} />
+                <AvatarImage src={avatar.src} alt={avatar.alt || 'Avatar'} />
               ) : (
-                <AvatarFallback>{avatar.fallback || "?"}</AvatarFallback>
+                <AvatarFallback>{avatar.fallback || '?'}</AvatarFallback>
               )}
             </Avatar>
           </div>
-        );
+        )
       })}
     </div>
-  );
-};
+  )
+}

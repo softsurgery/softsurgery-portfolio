@@ -1,20 +1,18 @@
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils'
 
 interface FooterProps {
-  className?: string;
+  className?: string
 }
 
 export const Footer = ({ className }: FooterProps) => {
   return (
     <footer
       className={cn(
-        "border-t border-border p-4 text-center text-muted-foreground",
-        className
+        'border-t border-border p-4 text-center text-muted-foreground text-xs',
+        className,
       )}
     >
-      <p>
-        &gt; Built with passion and lots of coffee | ©{new Date().getFullYear()}
-      </p>
+      <p>&gt; Built with passion and lots of coffee | ©{new Date().getFullYear()}</p>
     </footer>
-  );
-};
+  )
+}
