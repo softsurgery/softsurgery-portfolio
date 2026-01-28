@@ -13,6 +13,7 @@ import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
 import { UserMetas } from './collections/UserMeta'
 import { KeyVals } from './collections/KeyVal'
+import { storageAdapter } from './s3-adapter'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -39,5 +40,5 @@ export default buildConfig({
     },
   }),
   sharp,
-  plugins: [],
+  plugins: [storageAdapter],
 })
