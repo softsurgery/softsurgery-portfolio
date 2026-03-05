@@ -1,0 +1,129 @@
+'use client'
+
+import React from 'react'
+import { cn } from '@/lib/utils'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ExternalLink, Github, Calendar } from 'lucide-react'
+import { Media, Project, Skill } from '@/payload-types'
+
+interface ProjectCardProps {
+  project: Project
+  className?: string
+}
+
+const statusColors: Record<string, string> = {
+  'in-progress': 'bg-blue-500/10 text-blue-600 border-blue-200',
+  completed: 'bg-green-500/10 text-green-600 border-green-200',
+  'on-hold': 'bg-yellow-500/10 text-yellow-600 border-yellow-200',
+  archived: 'bg-gray-500/10 text-gray-600 border-gray-200',
+}
+
+const statusLabels: Record<string, string> = {
+  'in-progress': 'In Progress',
+  completed: 'Completed',
+  'on-hold': 'On Hold',
+  archived: 'Archived',
+}
+
+export const ProjectCard = ({ project, className }: ProjectCardProps) => {
+  const imageUrl = (project.image?.[0] as Media)?.url
+  const skills = (project.skills as Skill[]) || []
+  const status = project.status || 'in-progress'
+
+  const formatDate = (dateStr: string | null | undefined) => {
+    if (!dateStr) return null
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      month: 'short',
+      year: 'numeric',
+    })
+  }
+
+  return (
+    <Card
+      className={cn(
+        'group overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 pt-0',
+        className,
+      )}
+    >
+      {/* Project Image */}
+      {imageUrl && (
+        <div className="relative h-48 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            alt={project.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        </div>
+      )}
+
+      <CardHeader className="pb-2">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="line-clamp-1 text-lg">{project.title}</CardTitle>
+          <Badge className={cn('shrink-0 text-xs', statusColors[status])}>
+            {statusLabels[status]}
+          </Badge>
+        </div>
+
+        {/* Date range */}
+        {(project.startDate || project.endDate) && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Calendar className="h-3 w-3" />
+            <span>
+              {formatDate(project.startDate)}
+              {project.endDate && ` - ${formatDate(project.endDate)}`}
+            </span>
+          </div>
+        )}
+      </CardHeader>
+
+      <CardContent>
+        {/* Description */}
+        {project.description && (
+          <p className="mb-4 line-clamp-4 text-sm text-muted-foreground">{project.description}</p>
+        )}
+
+        {/* Skills */}
+        {skills.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {skills.slice(0, 4).map((skill) => (
+              <Badge key={skill.id} variant="secondary" className="text-xs">
+                {skill.name}
+              </Badge>
+            ))}
+            {skills.length > 4 && (
+              <Badge variant="outline" className="text-xs">
+                +{skills.length - 4}
+              </Badge>
+            )}
+          </div>
+        )}
+      </CardContent>
+
+      <CardFooter className="gap-2 border-t pt-4">
+        {project.githubUrl && (
+          <Button variant="outline" size="sm" className="flex-1" asChild>
+            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+              <Github className="mr-1 h-4 w-4" />
+              Code
+            </a>
+          </Button>
+        )}
+        {project.liveUrl && (
+          <Button variant="default" size="sm" className="flex-1" asChild>
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-1 h-4 w-4" />
+              Live
+            </a>
+          </Button>
+        )}
+        {!project.githubUrl && !project.liveUrl && (
+          <span className="text-xs text-muted-foreground">No links available</span>
+        )}
+      </CardFooter>
+    </Card>
+  )
+}

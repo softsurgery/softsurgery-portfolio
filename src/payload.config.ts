@@ -11,6 +11,7 @@ import { Skills } from './collections/Skills'
 import { Experiences } from './collections/Experiences'
 import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
+import { Projects } from './collections/Projects'
 import { UserMetas } from './collections/UserMeta'
 import { KeyVals } from './collections/KeyVal'
 import { storageAdapter } from './s3-adapter'
@@ -25,7 +26,17 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, UserMetas, Media, Skills, Experiences, Education, Certifcation, KeyVals],
+  collections: [
+    Users,
+    UserMetas,
+    Media,
+    Skills,
+    Experiences,
+    Education,
+    Certifcation,
+    Projects,
+    KeyVals,
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
