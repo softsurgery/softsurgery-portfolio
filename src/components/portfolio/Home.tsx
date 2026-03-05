@@ -3,7 +3,7 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
-import { ChevronRight, Code, Coffee, Github, Linkedin, Mail, Zap } from 'lucide-react'
+import { Code, Coffee, Github, Linkedin, Mail, Zap } from 'lucide-react'
 import { AvatarGroup } from '@/components/ui/avatar-group'
 import { TwitterLogoIcon } from '@radix-ui/react-icons'
 import { Certification, Education, Experience, Media, User, UserMeta } from '@/payload-types'
@@ -11,6 +11,7 @@ import { ExperienceEntry } from './ExperienceEntry'
 import { EducationEntry } from './EducationEntry'
 import { CertificationEntry } from './CertificationEntry'
 import { ReadyToCollaborate } from './ReadyToCallaborate'
+import { KPIEntry } from './KPIEntry'
 
 interface HomeProps {
   className?: string
@@ -89,10 +90,10 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
 
   return (
     <div className={cn('space-y-8', className)}>
-      <div className="text-center space-y-4">
+      <div className="flex flex-col xl:flex-row items-center text-center gap-8">
         <AvatarGroup
           className="flex justify-center p-4"
-          size={200}
+          size={250}
           overlap={50}
           avatars={[
             {
@@ -102,91 +103,91 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
             },
           ]}
         />
-        <h1 className="text-md sm:text-2xl font-bold text-primary glow-text">
-          {displayText}
-          <span className="cursor-blink">|</span>
-        </h1>
-        {/* identifier */}
-        <p
-          className="text-sm sm:text-xl"
-          dangerouslySetInnerHTML={{ __html: userMeta?.identifier as string }}
-        ></p>
-        {/* description */}
-        <p
-          className="text-sm sm:text-xl"
-          dangerouslySetInnerHTML={{ __html: userMeta?.description as string }}
-        ></p>
-        {/* titles */}
-        {userMeta?.titles?.map((title: { text?: string | null }, index: number) => (
-          <span key={index} className="text-sm sm:text-xl text-muted-foreground">
-            {title.text} {index < (userMeta?.titles?.length as number) - 1 && ' | '}
-          </span>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 w-full lg:w-fit mx-auto">
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-foreground bg-transparent"
-          onClick={() => window.open(userMeta.github as string, '_blank')}
-        >
-          <Github size={16} className="mr-2" />
-          GitHub
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-foreground bg-transparent"
-          onClick={() => window.open(userMeta.linkedin as string, '_blank')}
-        >
-          <Linkedin size={16} className="mr-2" />
-          LinkedIn
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-cyan-600 text-cyan-400 hover:bg-cyan-400 hover:text-foreground bg-transparent"
-          onClick={() => window.open(userMeta.twitter as string, '_blank')}
-        >
-          <TwitterLogoIcon className="mr-2" /> Twitter
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-red-400 text-red-400 hover:bg-red-400 hover:text-foreground bg-transparent"
-          onClick={() => window.open(`mailto:${(userMeta.user as User)?.email}`, '_self')}
-        >
-          <Mail size={16} className="mr-2" />
-          Contact
-        </Button>
+        <div className="flex flex-col gap-2">
+          <h1 className="text-md sm:text-2xl font-bold text-primary glow-text">
+            {displayText}
+            <span className="cursor-blink">|</span>
+          </h1>
+          {/* identifier */}
+          {/* <p
+            className="text-sm sm:text-xl"
+            dangerouslySetInnerHTML={{ __html: userMeta?.identifier as string }}
+          ></p> */}
+          {/* description */}
+          <p
+            className="text-sm sm:text-xl font-bold"
+            dangerouslySetInnerHTML={{ __html: userMeta?.description as string }}
+          ></p>
+          {/* titles */}
+          <div>
+            {userMeta?.titles?.map((title: { text?: string | null }, index: number) => (
+              <span key={index} className="text-sm sm:text-xl text-muted-foreground">
+                {title.text} {index < (userMeta?.titles?.length as number) - 1 && ' | '}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 w-full lg:w-fit mx-auto mt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-foreground bg-transparent"
+              onClick={() => window.open(userMeta.github as string, '_blank')}
+            >
+              <Github size={16} className="mr-2" />
+              GitHub
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-foreground bg-transparent"
+              onClick={() => window.open(userMeta.linkedin as string, '_blank')}
+            >
+              <Linkedin size={16} className="mr-2" />
+              LinkedIn
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-cyan-600 text-cyan-400 hover:bg-cyan-400 hover:text-foreground bg-transparent"
+              onClick={() => window.open(userMeta.twitter as string, '_blank')}
+            >
+              <TwitterLogoIcon className="mr-2" /> Twitter
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-red-400 text-red-400 hover:bg-red-400 hover:text-foreground bg-transparent"
+              onClick={() => window.open(`mailto:${(userMeta.user as User)?.email}`, '_self')}
+            >
+              <Mail size={16} className="mr-2" />
+              Contact
+            </Button>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-        <div className="p-6 bg-muted rounded-lg border">
-          <div className="flex items-center gap-3 mb-2">
-            <Code className="text-purple-400" size={24} />
-            <p className="text-lg font-semibold text-purple-400">Projects</p>
-          </div>
-          <p className="text-3xl font-bold text-purple-400">{userMeta?.projectsCount}+</p>
-          <p className="text-sm">Completed projects</p>
-        </div>
-        <div className="p-6 bg-muted rounded-lg border">
-          <div className="flex items-center gap-3 mb-2">
-            <Zap className="text-green-400" size={24} />
-            <p className="text-lg font-semibold text-green-400">Experience</p>
-          </div>
-          <p className="text-3xl font-bold text-green-400 ">{userMeta?.experienceYearsCount}+</p>
-          <p className="text-sm">Years coding</p>
-        </div>
-        <div className="p-6 bg-muted rounded-lg border">
-          <div className="flex items-center gap-3 mb-2">
-            <Coffee className="text-blue-400" size={24} />
-            <p className="text-lg font-semibold text-blue-400">Coffee</p>
-          </div>
-          <p className="text-3xl font-bold text-blue-400">∞</p>
-          <p className="text-sm">Cups consumed</p>
-        </div>
+        <KPIEntry
+          icon={<Code className="text-purple-400" size={24} />}
+          title="Projects"
+          value={userMeta?.projectsCount?.toString()}
+          unit="Completed projects"
+          textColor="text-purple-400"
+        />
+        <KPIEntry
+          icon={<Zap className="text-green-400" size={24} />}
+          title="Experience"
+          value={userMeta?.experienceYearsCount?.toString()}
+          unit="Years coding"
+          textColor="text-green-400"
+        />
+        <KPIEntry
+          icon={<Coffee className="text-blue-400" size={24} />}
+          title="Cups"
+          value="∞"
+          unit="Cups consumed"
+          textColor="text-blue-400"
+        />
       </div>
 
       {/* Work Experience Section */}
