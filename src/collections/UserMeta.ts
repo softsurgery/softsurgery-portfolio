@@ -70,6 +70,12 @@ export const UserMetas: CollectionConfig = {
       hasMany: true,
     },
     {
+      name: 'projects',
+      relationTo: 'projects',
+      type: 'relationship',
+      hasMany: true,
+    },
+    {
       name: 'skills',
       relationTo: 'skills',
       type: 'relationship',

@@ -74,6 +74,7 @@ export interface Config {
     experiences: Experience;
     educations: Education;
     certifications: Certification;
+    projects: Project;
     'key-vals': KeyVal;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -89,6 +90,7 @@ export interface Config {
     experiences: ExperiencesSelect<false> | ExperiencesSelect<true>;
     educations: EducationsSelect<false> | EducationsSelect<true>;
     certifications: CertificationsSelect<false> | CertificationsSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
     'key-vals': KeyValsSelect<false> | KeyValsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -176,6 +178,7 @@ export interface UserMeta {
   experiences?: (number | Experience)[] | null;
   educations?: (number | Education)[] | null;
   certifications?: (number | Certification)[] | null;
+  projects?: (number | Project)[] | null;
   skills?: (number | Skill)[] | null;
   user?: (number | null) | User;
   updatedAt: string;
@@ -272,6 +275,30 @@ export interface Certification {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  title: string;
+  description?: string | null;
+  image?: (number | Media)[] | null;
+  status?: ('in-progress' | 'completed' | 'on-hold' | 'archived') | null;
+  startDate: string;
+  endDate?: string | null;
+  githubUrl?: string | null;
+  liveUrl?: string | null;
+  skills?: (number | Skill)[] | null;
+  highlights?:
+    | {
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "key-vals".
  */
 export interface KeyVal {
@@ -340,6 +367,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'certifications';
         value: number | Certification;
+      } | null)
+    | ({
+        relationTo: 'projects';
+        value: number | Project;
       } | null)
     | ({
         relationTo: 'key-vals';
@@ -432,6 +463,7 @@ export interface UserMetasSelect<T extends boolean = true> {
   experiences?: T;
   educations?: T;
   certifications?: T;
+  projects?: T;
   skills?: T;
   user?: T;
   updatedAt?: T;
@@ -522,6 +554,30 @@ export interface CertificationsSelect<T extends boolean = true> {
   issued?: T;
   active?: T;
   skills?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  id?: T;
+  title?: T;
+  description?: T;
+  image?: T;
+  status?: T;
+  startDate?: T;
+  endDate?: T;
+  githubUrl?: T;
+  liveUrl?: T;
+  skills?: T;
+  highlights?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

@@ -5,7 +5,7 @@ import React from 'react'
 import config from '@/payload.config'
 import './styles.css'
 import { Home } from '@/components/portfolio/Home'
-import { User, UserMeta } from '@/payload-types'
+import { UserMeta } from '@/payload-types'
 
 export default async function HomePage() {
   const headers = await getHeaders()
@@ -32,6 +32,8 @@ export default async function HomePage() {
       },
     },
   })
+  const userMeta = userMetasDoc?.docs?.[0] as UserMeta
+  const pending = !userMeta
 
-  return <Home userMeta={userMetasDoc?.docs?.[0] as UserMeta} />
+  return <Home userMeta={userMeta} pending={pending} />
 }

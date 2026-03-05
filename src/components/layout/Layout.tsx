@@ -15,9 +15,7 @@ interface LayoutProps {
 export const Layout = ({ children, className }: LayoutProps) => {
   const navItems = [
     { id: 'home', label: './home', icon: '~', url: '/' },
-    { id: 'about', label: './about', icon: 'i', url: '/about' },
     { id: 'projects', label: './projects', icon: '#', url: '/projects' },
-    { id: 'skills', label: './skills', icon: '*', url: '/skills' },
     { id: 'articles', label: './articles', icon: '^', url: '/articles' },
     { id: 'contact', label: './contact', icon: '@', url: '/contact' },
   ]
