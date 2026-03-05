@@ -3,21 +3,25 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
-import { ChevronRight, Code, Coffee, Github, Linkedin, Mail, X, Zap } from 'lucide-react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { format } from 'date-fns'
+import { ChevronRight, Code, Coffee, Github, Linkedin, Mail, Zap } from 'lucide-react'
 import { AvatarGroup } from '@/components/ui/avatar-group'
 import { TwitterLogoIcon } from '@radix-ui/react-icons'
-import { Certification, Education, Experience, Media, Skill, User, UserMeta } from '@/payload-types'
+import { Certification, Education, Experience, Media, User, UserMeta } from '@/payload-types'
+import { ExperienceEntry } from './ExperienceEntry'
+import { EducationEntry } from './EducationEntry'
+import { CertificationEntry } from './CertificationEntry'
+import { ReadyToCollaborate } from './ReadyToCallaborate'
 
 interface HomeProps {
   className?: string
   userMeta: UserMeta
+  pending: boolean
 }
 
-export const Home = ({ className, userMeta }: HomeProps) => {
+export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
+  const pictureUrl = React.useMemo(() => (userMeta?.avatar as Media)?.url as string, [userMeta])
   const [displayText, setDisplayText] = React.useState('')
+  const [imageLoaded, setImageLoaded] = React.useState(false)
 
   React.useEffect(() => {
     const progressiveText = userMeta?.progressiveText as string
@@ -38,6 +42,48 @@ export const Home = ({ className, userMeta }: HomeProps) => {
   const toggleJob = (index: number) => {
     setExpandedJobs((prev) =>
       prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
+    )
+  }
+
+  // Effect to handle case where image is already cached or no image exists
+  React.useEffect(() => {
+    if (!pictureUrl) {
+      setImageLoaded(true)
+      return
+    }
+
+    // Safety timeout to clear loading state no matter what after 5s
+    const safetyTimeout = setTimeout(() => {
+      setImageLoaded(true)
+    }, 5000)
+
+    // Check if image is already cached
+    const img = new Image()
+    img.src = pictureUrl
+    if (img.complete) {
+      setImageLoaded(true)
+      clearTimeout(safetyTimeout)
+    }
+
+    return () => clearTimeout(safetyTimeout)
+  }, [pictureUrl])
+
+  if (pending || (pictureUrl && !imageLoaded)) {
+    return (
+      <div className={cn('flex items-center justify-center h-screen', className)}>
+        <p className="text-lg text-muted-foreground">Loading...</p>
+        {/* Preload the image invisible to trigger onLoad */}
+        {pictureUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={pictureUrl}
+            alt="preloading"
+            style={{ display: 'none' }}
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageLoaded(true)}
+          />
+        )}
+      </div>
     )
   }
 
@@ -157,51 +203,14 @@ export const Home = ({ className, userMeta }: HomeProps) => {
                 (a: Experience, b: Experience) =>
                   new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
               )
-              .map((job: Experience, index: number) => {
-                const isExpanded = expandedJobs.includes(index)
-                const displayedDescription = isExpanded
-                  ? job.description
-                  : job?.description?.slice(0, 2)
-                return (
-                  <Card key={index} className="p-6">
-                    <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
-                      <div>
-                        <h3 className="text-xl font-semibold text-green-400">{job?.title}</h3>
-                        <p className="text-lg text-orange-400 font-medium">{job.company}</p>
-                        <p className="text-sm">{job.location}</p>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className="border-blue-400 text-blue-400 mt-2 md:mt-0 w-fit"
-                      >
-                        {`${format(job.startDate ? new Date(job.startDate) : new Date(), 'MMM yyyy')} - ${
-                          job.endDate ? format(new Date(job.endDate), 'MMM yyyy') : 'Present'
-                        }`}
-                      </Badge>
-                    </div>
-                    <ul className="space-y-2 mb-2">
-                      {displayedDescription?.map(
-                        (description: { text?: string | null }, i: number) => (
-                          <li key={i} className="text-sm flex items-start gap-2">
-                            <span className="text-green-400 mt-1">•</span>
-                            {description.text}
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                    {job?.description && job?.description?.length > 2 ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="hover:bg-green-400 hover:text-foreground w-fit"
-                        onClick={() => toggleJob(index)}
-                      >
-                        {isExpanded ? 'Show Less' : 'Show More'}
-                      </Button>
-                    ) : null}
-                  </Card>
-                )
-              })}
+              .map((job: Experience, index: number) => (
+                <ExperienceEntry
+                  key={index}
+                  job={job}
+                  isExpanded={expandedJobs.includes(index)}
+                  onToggle={() => toggleJob(index)}
+                />
+              ))}
         </div>
       </div>
 
@@ -214,32 +223,7 @@ export const Home = ({ className, userMeta }: HomeProps) => {
           {userMeta?.educations &&
             userMeta?.educations.length > 0 &&
             (userMeta?.educations as Education[])?.map((education: Education) => (
-              <Card key={education.id} className="p-6">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
-                  <div>
-                    <h3 className="text-xl font-semibold text-green-400">{education.title}</h3>
-                    <p className="text-lg text-orange-400 font-medium">{education.institution}</p>
-                    <p className="text-sm">{education.location}</p>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="border-blue-400 text-blue-400 mt-2 md:mt-0 w-fit"
-                  >
-                    {`${format(education.startDate ? new Date(education.startDate) : new Date(), 'MMM yyyy')} - ${
-                      education.endDate
-                        ? format(new Date(education.endDate), 'MMM yyyy')
-                        : 'Present'
-                    }`}
-                  </Badge>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(education.skills as Skill[])?.map((skill: Skill) => (
-                    <Badge key={skill.slug} variant="outline" className="text-xs">
-                      {skill.name}
-                    </Badge>
-                  ))}
-                </div>
-              </Card>
+              <EducationEntry key={education.id} education={education} />
             ))}
         </div>
       </div>
@@ -254,49 +238,12 @@ export const Home = ({ className, userMeta }: HomeProps) => {
             userMeta.certifications.length > 0 &&
             (userMeta?.certifications as Certification[])?.map(
               (cert: Certification, index: number) => (
-                <div
-                  key={index}
-                  className="p-6 hover:border-green-400 transition-colors bg-card border rounded-lg"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-green-400 mb-1">{cert.title}</h3>
-                      <p className="text-orange-400 font-medium text-sm">{cert.issuer}</p>
-                    </div>
-                    <Badge
-                      variant="outline"
-                      className={`${
-                        cert.active ? 'border-green-400 text-green-400' : 'border-gray-400'
-                      } text-xs`}
-                    >
-                      {cert.active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                  <div className="space-y-1 mt-4">
-                    <p className="text-xs">Issued: {cert.issued}</p>
-                    <p className="text-xs font-mono">ID: {cert.issuerId}</p>
-                  </div>
-                </div>
+                <CertificationEntry key={index} cert={cert} />
               ),
             )}
         </div>
       </div>
-      <div className="text-center mb-12">
-        <h2 className="text-2xl font-bold text-orange-400 mb-4">Ready to collaborate?</h2>
-        <p className="mb-6">Let&apos;s build something amazing together</p>
-        <div className="flex justify-center gap-4">
-          <Button className="bg-orange-500 hover:bg-orange-600 text-black font-semibold">
-            View My Work
-            <ChevronRight size={16} className="ml-2" />
-          </Button>
-          <Button
-            variant="outline"
-            className="border-green-400 text-green-400 hover:bg-green-400 hover:text-black bg-transparent"
-          >
-            Get In Touch
-          </Button>
-        </div>
-      </div>
+      <ReadyToCollaborate />
     </div>
   )
 }
