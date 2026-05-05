@@ -282,9 +282,13 @@ export interface Certification {
 export interface Project {
   id: number;
   title: string;
+  status?: ('in-progress' | 'completed' | 'maintained' | 'on-hold' | 'archived') | null;
+  /**
+   * If checked, this project will not be visible on the public portfolio.
+   */
+  isHidden?: boolean | null;
   description?: string | null;
   image?: (number | Media)[] | null;
-  status?: ('in-progress' | 'completed' | 'on-hold' | 'archived') | null;
   startDate: string;
   endDate?: string | null;
   githubUrl?: string | null;
@@ -609,9 +613,10 @@ export interface CertificationsSelect<T extends boolean = true> {
 export interface ProjectsSelect<T extends boolean = true> {
   id?: T;
   title?: T;
+  status?: T;
+  isHidden?: T;
   description?: T;
   image?: T;
-  status?: T;
   startDate?: T;
   endDate?: T;
   githubUrl?: T;

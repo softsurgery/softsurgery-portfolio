@@ -10,21 +10,18 @@ export const Projects: CollectionConfig = {
     {
       name: 'id',
       type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
     },
     {
       name: 'title',
       type: 'text',
       required: true,
-    },
-    {
-      name: 'description',
-      type: 'textarea',
-    },
-    {
-      name: 'image',
-      type: 'upload',
-      relationTo: 'media',
-      hasMany: true,
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'status',
@@ -39,6 +36,10 @@ export const Projects: CollectionConfig = {
           value: 'completed',
         },
         {
+          label: 'Maintained',
+          value: 'maintained',
+        },
+        {
           label: 'On Hold',
           value: 'on-hold',
         },
@@ -48,7 +49,31 @@ export const Projects: CollectionConfig = {
         },
       ],
       defaultValue: 'in-progress',
+      admin: {
+        position: 'sidebar',
+      },
     },
+    {
+      name: 'isHidden',
+      type: 'checkbox',
+      label: 'Hide from public',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'If checked, this project will not be visible on the public portfolio.',
+      },
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+      hasMany: true,
+    },
+
     {
       name: 'startDate',
       type: 'date',

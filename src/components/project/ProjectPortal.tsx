@@ -15,6 +15,9 @@ export const ProjectPortal = async ({ className }: ProjectPortalProps) => {
     collection: 'projects',
     depth: 2, // Include related fields like skills and media
     sort: '-createdAt',
+    where: {
+      isHidden: { equals: false },
+    },
   })
 
   return (

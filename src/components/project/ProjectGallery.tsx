@@ -28,7 +28,7 @@ export const ProjectGallery = ({ projects, className }: ProjectGalleryProps) => 
       <div className="text-center">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Projects</h1>
         <p className="mt-2 text-muted-foreground">
-          A collection of {projects.length} project{projects.length !== 1 ? 's' : ''} I&apos;ve
+          A collection of {projects.length} project{projects.length !== 1 ? 's ' : ' '} I&apos;ve
           worked on
         </p>
       </div>

@@ -18,12 +18,14 @@ const statusColors: Record<string, string> = {
   completed: 'bg-green-500/10 text-green-600 border-green-200',
   'on-hold': 'bg-yellow-500/10 text-yellow-600 border-yellow-200',
   archived: 'bg-gray-500/10 text-gray-600 border-gray-200',
+  maintained: 'bg-purple-500/10 text-purple-600 border-purple-200',
 }
 
 const statusLabels: Record<string, string> = {
   'in-progress': 'In Progress',
   completed: 'Completed',
   'on-hold': 'On Hold',
+  maintained: 'Maintained',
   archived: 'Archived',
 }
 
