@@ -12,6 +12,7 @@ import { Experiences } from './collections/Experiences'
 import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
+import { Articles } from './collections/Articles'
 import { UserMetas } from './collections/UserMeta'
 import { KeyVals } from './collections/KeyVal'
 import { storageAdapter } from './s3-adapter'
@@ -35,6 +36,7 @@ export default buildConfig({
     Education,
     Certifcation,
     Projects,
+    Articles,
     KeyVals,
   ],
   editor: lexicalEditor(),
