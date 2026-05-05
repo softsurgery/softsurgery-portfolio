@@ -13,9 +13,9 @@ import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
 import { Articles } from './collections/Articles'
-import { UserMetas } from './collections/UserMeta'
-import { KeyVals } from './collections/KeyVal'
+import { UserProfile } from './collections/UserProfile'
 import { storageAdapter } from './s3-adapter'
+import { SettingsGlobals } from './globals/settings.globals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -29,7 +29,7 @@ export default buildConfig({
   },
   collections: [
     Users,
-    UserMetas,
+    UserProfile,
     Media,
     Skills,
     Experiences,
@@ -37,8 +37,8 @@ export default buildConfig({
     Certifcation,
     Projects,
     Articles,
-    KeyVals,
   ],
+  globals: [SettingsGlobals],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

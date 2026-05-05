@@ -68,7 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
-    'user-metas': UserMeta;
+    'user-profile': UserProfile;
     media: Media;
     skills: Skill;
     experiences: Experience;
@@ -76,7 +76,6 @@ export interface Config {
     certifications: Certification;
     projects: Project;
     articles: Article;
-    'key-vals': KeyVal;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -85,7 +84,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
-    'user-metas': UserMetasSelect<false> | UserMetasSelect<true>;
+    'user-profile': UserProfileSelect<false> | UserProfileSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     skills: SkillsSelect<false> | SkillsSelect<true>;
     experiences: ExperiencesSelect<false> | ExperiencesSelect<true>;
@@ -93,7 +92,6 @@ export interface Config {
     certifications: CertificationsSelect<false> | CertificationsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
-    'key-vals': KeyValsSelect<false> | KeyValsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -103,8 +101,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    settings: Setting;
+  };
+  globalsSelect: {
+    settings: SettingsSelect<false> | SettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -158,9 +160,9 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "user-metas".
+ * via the `definition` "user-profile".
  */
-export interface UserMeta {
+export interface UserProfile {
   id: number;
   avatar?: (number | null) | Media;
   identifier?: string | null;
@@ -344,25 +346,6 @@ export interface Article {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "key-vals".
- */
-export interface KeyVal {
-  id: number;
-  key?: string | null;
-  value?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -390,8 +373,8 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
-        relationTo: 'user-metas';
-        value: number | UserMeta;
+        relationTo: 'user-profile';
+        value: number | UserProfile;
       } | null)
     | ({
         relationTo: 'media';
@@ -420,10 +403,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles';
         value: number | Article;
-      } | null)
-    | ({
-        relationTo: 'key-vals';
-        value: number | KeyVal;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -491,9 +470,9 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "user-metas_select".
+ * via the `definition` "user-profile_select".
  */
-export interface UserMetasSelect<T extends boolean = true> {
+export interface UserProfileSelect<T extends boolean = true> {
   avatar?: T;
   identifier?: T;
   progressiveText?: T;
@@ -655,16 +634,6 @@ export interface ArticlesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "key-vals_select".
- */
-export interface KeyValsSelect<T extends boolean = true> {
-  key?: T;
-  value?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -702,6 +671,29 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings".
+ */
+export interface Setting {
+  id: number;
+  /**
+   * Select the user profile to be used as default on the portfolio
+   */
+  profile?: (number | null) | UserProfile;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings_select".
+ */
+export interface SettingsSelect<T extends boolean = true> {
+  profile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
