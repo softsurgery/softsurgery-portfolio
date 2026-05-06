@@ -68,14 +68,14 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
-    'user-metas': UserMeta;
+    'user-profile': UserProfile;
     media: Media;
     skills: Skill;
     experiences: Experience;
     educations: Education;
     certifications: Certification;
     projects: Project;
-    'key-vals': KeyVal;
+    articles: Article;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,14 +84,14 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
-    'user-metas': UserMetasSelect<false> | UserMetasSelect<true>;
+    'user-profile': UserProfileSelect<false> | UserProfileSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     skills: SkillsSelect<false> | SkillsSelect<true>;
     experiences: ExperiencesSelect<false> | ExperiencesSelect<true>;
     educations: EducationsSelect<false> | EducationsSelect<true>;
     certifications: CertificationsSelect<false> | CertificationsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
-    'key-vals': KeyValsSelect<false> | KeyValsSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -101,8 +101,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    settings: Setting;
+  };
+  globalsSelect: {
+    settings: SettingsSelect<false> | SettingsSelect<true>;
+  };
   locale: null;
   user: User & {
     collection: 'users';
@@ -156,9 +160,9 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "user-metas".
+ * via the `definition` "user-profile".
  */
-export interface UserMeta {
+export interface UserProfile {
   id: number;
   avatar?: (number | null) | Media;
   identifier?: string | null;
@@ -280,9 +284,13 @@ export interface Certification {
 export interface Project {
   id: number;
   title: string;
+  status?: ('in-progress' | 'completed' | 'maintained' | 'on-hold' | 'archived') | null;
+  /**
+   * If checked, this project will not be visible on the public portfolio.
+   */
+  isHidden?: boolean | null;
   description?: string | null;
   image?: (number | Media)[] | null;
-  status?: ('in-progress' | 'completed' | 'on-hold' | 'archived') | null;
   startDate: string;
   endDate?: string | null;
   githubUrl?: string | null;
@@ -299,20 +307,40 @@ export interface Project {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "key-vals".
+ * via the `definition` "articles".
  */
-export interface KeyVal {
+export interface Article {
   id: number;
-  key?: string | null;
-  value?:
-    | {
+  title: string;
+  /**
+   * URL-friendly identifier (e.g. my-first-article)
+   */
+  slug: string;
+  excerpt?: string | null;
+  coverImage?: (number | null) | Media;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
         [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  status: 'draft' | 'published';
+  tags?:
+    | {
+        tag: string;
+        id?: string | null;
+      }[]
     | null;
+  publishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -345,8 +373,8 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
-        relationTo: 'user-metas';
-        value: number | UserMeta;
+        relationTo: 'user-profile';
+        value: number | UserProfile;
       } | null)
     | ({
         relationTo: 'media';
@@ -373,8 +401,8 @@ export interface PayloadLockedDocument {
         value: number | Project;
       } | null)
     | ({
-        relationTo: 'key-vals';
-        value: number | KeyVal;
+        relationTo: 'articles';
+        value: number | Article;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -442,9 +470,9 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "user-metas_select".
+ * via the `definition` "user-profile_select".
  */
-export interface UserMetasSelect<T extends boolean = true> {
+export interface UserProfileSelect<T extends boolean = true> {
   avatar?: T;
   identifier?: T;
   progressiveText?: T;
@@ -564,9 +592,10 @@ export interface CertificationsSelect<T extends boolean = true> {
 export interface ProjectsSelect<T extends boolean = true> {
   id?: T;
   title?: T;
+  status?: T;
+  isHidden?: T;
   description?: T;
   image?: T;
-  status?: T;
   startDate?: T;
   endDate?: T;
   githubUrl?: T;
@@ -583,11 +612,23 @@ export interface ProjectsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "key-vals_select".
+ * via the `definition` "articles_select".
  */
-export interface KeyValsSelect<T extends boolean = true> {
-  key?: T;
-  value?: T;
+export interface ArticlesSelect<T extends boolean = true> {
+  id?: T;
+  title?: T;
+  slug?: T;
+  excerpt?: T;
+  coverImage?: T;
+  content?: T;
+  status?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  publishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -630,6 +671,29 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings".
+ */
+export interface Setting {
+  id: number;
+  /**
+   * Select the user profile to be used as default on the portfolio
+   */
+  profile?: (number | null) | UserProfile;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings_select".
+ */
+export interface SettingsSelect<T extends boolean = true> {
+  profile?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

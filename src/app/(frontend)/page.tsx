@@ -5,7 +5,7 @@ import React from 'react'
 import config from '@/payload.config'
 import './styles.css'
 import { Home } from '@/components/portfolio/Home'
-import { UserMeta } from '@/payload-types'
+import { UserProfile } from '@/payload-types'
 
 export default async function HomePage() {
   const headers = await getHeaders()
@@ -13,27 +13,22 @@ export default async function HomePage() {
   const payload = await getPayload({ config: payloadConfig })
   const { user } = await payload.auth({ headers })
 
-  const defaultUserDoc = await payload.find({
-    collection: 'key-vals',
-    where: {
-      key: {
-        equals: 'defaultUser',
-      },
-    },
+  const defaultUserDoc = await payload.findGlobal({
+    slug: 'settings',
   })
 
-  const defaultUserId = (defaultUserDoc?.docs?.[0].value as { id: number }).id
+  const defaultUserId = (defaultUserDoc?.profile as UserProfile).id
 
-  const userMetasDoc = await payload.find({
-    collection: 'user-metas',
+  const profileDoc = await payload.find({
+    collection: 'user-profile',
     where: {
       user: {
         equals: defaultUserId,
       },
     },
   })
-  const userMeta = userMetasDoc?.docs?.[0] as UserMeta
-  const pending = !userMeta
+  const profile = profileDoc?.docs?.[0] as UserProfile
+  const pending = !profile
 
-  return <Home userMeta={userMeta} pending={pending} />
+  return <Home profile={profile} pending={pending} />
 }

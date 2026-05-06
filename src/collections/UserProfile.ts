@@ -1,8 +1,10 @@
 import type { CollectionConfig } from 'payload'
 
-export const UserMetas: CollectionConfig = {
-  slug: 'user-metas',
-  admin: {},
+export const UserProfile: CollectionConfig = {
+  slug: 'user-profile',
+  admin: {
+    useAsTitle: 'identifier',
+  },
   fields: [
     {
       name: 'avatar',
