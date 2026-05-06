@@ -94,7 +94,7 @@ export const Nav = ({ className, items }: NavProps) => {
               key={item.id}
               onClick={() => router.push(item.url)}
               className={cn(
-                'w-full text-left p-2 rounded transition-all hover:bg-accent hover:text-accent-foreground hover:glow-text',
+                'w-full text-left p-2 rounded transition-all hover:bg-accent hover:text-accent-foreground hover:glow-text cursor-pointer',
                 pathname === item.url
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground',
