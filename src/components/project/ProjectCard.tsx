@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, Github, Calendar } from 'lucide-react'
 import { Media, Project, Skill } from '@/payload-types'
+import { useRouter } from 'next/navigation'
 
 const statusColors: Record<string, string> = {
   'in-progress': 'bg-blue-500/50 text-foreground border-blue-500',
@@ -30,6 +31,7 @@ interface ProjectCardProps {
 }
 
 export const ProjectCard = ({ project, className }: ProjectCardProps) => {
+  const router = useRouter()
   const imageUrl = (project.image?.[0] as Media)?.url
   const skills = (project.skills as Skill[]) || []
   const status = project.status || 'in-progress'
@@ -48,6 +50,9 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
         'group overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 pt-0 cursor-pointer',
         className,
       )}
+      onClick={() => {
+        router.push(`/projects/${project.id}`)
+      }}
     >
       {/* Project Image */}
       <div className="relative h-48 overflow-hidden">
