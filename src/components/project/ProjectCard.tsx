@@ -8,17 +8,12 @@ import { Button } from '@/components/ui/button'
 import { ExternalLink, Github, Calendar } from 'lucide-react'
 import { Media, Project, Skill } from '@/payload-types'
 
-interface ProjectCardProps {
-  project: Project
-  className?: string
-}
-
 const statusColors: Record<string, string> = {
-  'in-progress': 'bg-blue-500/10 text-blue-600 border-blue-200',
-  completed: 'bg-green-500/10 text-green-600 border-green-200',
-  'on-hold': 'bg-yellow-500/10 text-yellow-600 border-yellow-200',
+  'in-progress': 'bg-blue-500/50 text-foreground border-blue-500',
+  maintained: 'bg-green-500/50 text-foreground border-green-500',
+  'on-hold': 'bg-yellow-500/50 text-foreground border-yellow-500',
+  completed: 'bg-green-500/10 text-green-600 border-green-500',
   archived: 'bg-gray-500/10 text-gray-600 border-gray-200',
-  maintained: 'bg-purple-500/10 text-purple-600 border-purple-200',
 }
 
 const statusLabels: Record<string, string> = {
@@ -27,6 +22,11 @@ const statusLabels: Record<string, string> = {
   'on-hold': 'On Hold',
   maintained: 'Maintained',
   archived: 'Archived',
+}
+
+interface ProjectCardProps {
+  project: Project
+  className?: string
 }
 
 export const ProjectCard = ({ project, className }: ProjectCardProps) => {
@@ -45,35 +45,36 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
   return (
     <Card
       className={cn(
-        'group overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 pt-0',
+        'group overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 pt-0 cursor-pointer',
         className,
       )}
     >
       {/* Project Image */}
-      {imageUrl && (
-        <div className="relative h-48 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imageUrl}
-            alt={project.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-        </div>
-      )}
+      <div className="relative h-48 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageUrl || '/project-card-placeholder.jpg'}
+          alt={project.title}
+          className={cn(
+            'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105',
+            !imageUrl && 'dark:invert',
+          )}
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      </div>
 
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-1 text-lg">{project.title}</CardTitle>
-          <Badge className={cn('shrink-0 text-xs', statusColors[status])}>
+          <Badge className={cn('font-bold text-xs px-2 py-1', statusColors[status])}>
             {statusLabels[status]}
           </Badge>
         </div>
 
         {/* Date range */}
         {(project.startDate || project.endDate) && (
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Calendar className="h-3 w-3" />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Calendar className="size-4" />
             <span>
               {formatDate(project.startDate)}
               {project.endDate && ` - ${formatDate(project.endDate)}`}
@@ -92,7 +93,7 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
         {skills.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {skills.slice(0, 4).map((skill) => (
-              <Badge key={skill.id} variant="secondary" className="text-xs">
+              <Badge key={skill.id} variant="outline" className="text-xs">
                 {skill.name}
               </Badge>
             ))}
@@ -123,7 +124,7 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
           </Button>
         )}
         {!project.githubUrl && !project.liveUrl && (
-          <span className="text-xs text-muted-foreground">No links available</span>
+          <p className="text-xs text-muted-foreground m-auto">No links available</p>
         )}
       </CardFooter>
     </Card>

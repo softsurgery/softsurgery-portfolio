@@ -6,7 +6,7 @@ import { Button } from '../ui/button'
 import { Code, Coffee, Github, Linkedin, Mail, Zap } from 'lucide-react'
 import { AvatarGroup } from '@/components/ui/avatar-group'
 import { TwitterLogoIcon } from '@radix-ui/react-icons'
-import { Certification, Education, Experience, Media, User, UserMeta } from '@/payload-types'
+import { Certification, Education, Experience, Media, User, UserProfile } from '@/payload-types'
 import { ExperienceEntry } from './ExperienceEntry'
 import { EducationEntry } from './EducationEntry'
 import { CertificationEntry } from './CertificationEntry'
@@ -15,17 +15,17 @@ import { KPIEntry } from './KPIEntry'
 
 interface HomeProps {
   className?: string
-  userMeta: UserMeta
+  profile: UserProfile
   pending: boolean
 }
 
-export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
-  const pictureUrl = React.useMemo(() => (userMeta?.avatar as Media)?.url as string, [userMeta])
+export const Home = ({ className, profile, pending = true }: HomeProps) => {
+  const pictureUrl = React.useMemo(() => (profile?.avatar as Media)?.url as string, [profile])
   const [displayText, setDisplayText] = React.useState('')
   const [imageLoaded, setImageLoaded] = React.useState(false)
 
   React.useEffect(() => {
-    const progressiveText = userMeta?.progressiveText as string
+    const progressiveText = profile?.progressiveText as string
     let i = 0
     const timer = setInterval(() => {
       if (i < progressiveText?.length) {
@@ -97,9 +97,9 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
           overlap={50}
           avatars={[
             {
-              src: (userMeta?.avatar as Media)?.url as string,
+              src: (profile?.avatar as Media)?.url as string,
               fallback: '?',
-              alt: (userMeta?.avatar as Media)?.alt as string,
+              alt: (profile?.avatar as Media)?.alt as string,
             },
           ]}
         />
@@ -111,18 +111,18 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
           {/* identifier */}
           {/* <p
             className="text-sm sm:text-xl"
-            dangerouslySetInnerHTML={{ __html: userMeta?.identifier as string }}
+            dangerouslySetInnerHTML={{ __html: profile?.identifier as string }}
           ></p> */}
           {/* description */}
           <p
             className="text-sm sm:text-xl font-bold"
-            dangerouslySetInnerHTML={{ __html: userMeta?.description as string }}
+            dangerouslySetInnerHTML={{ __html: profile?.description as string }}
           ></p>
           {/* titles */}
           <div>
-            {userMeta?.titles?.map((title: { text?: string | null }, index: number) => (
+            {profile?.titles?.map((title: { text?: string | null }, index: number) => (
               <span key={index} className="text-sm sm:text-xl text-muted-foreground">
-                {title.text} {index < (userMeta?.titles?.length as number) - 1 && ' | '}
+                {title.text} {index < (profile?.titles?.length as number) - 1 && ' | '}
               </span>
             ))}
           </div>
@@ -131,7 +131,7 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
               variant="outline"
               size="sm"
               className="border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(userMeta.github as string, '_blank')}
+              onClick={() => window.open(profile.github as string, '_blank')}
             >
               <Github size={16} className="mr-2" />
               GitHub
@@ -140,7 +140,7 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
               variant="outline"
               size="sm"
               className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(userMeta.linkedin as string, '_blank')}
+              onClick={() => window.open(profile.linkedin as string, '_blank')}
             >
               <Linkedin size={16} className="mr-2" />
               LinkedIn
@@ -149,7 +149,7 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
               variant="outline"
               size="sm"
               className="border-cyan-600 text-cyan-400 hover:bg-cyan-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(userMeta.twitter as string, '_blank')}
+              onClick={() => window.open(profile.twitter as string, '_blank')}
             >
               <TwitterLogoIcon className="mr-2" /> Twitter
             </Button>
@@ -157,7 +157,7 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
               variant="outline"
               size="sm"
               className="border-red-400 text-red-400 hover:bg-red-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(`mailto:${(userMeta.user as User)?.email}`, '_self')}
+              onClick={() => window.open(`mailto:${(profile.user as User)?.email}`, '_self')}
             >
               <Mail size={16} className="mr-2" />
               Contact
@@ -170,14 +170,14 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
         <KPIEntry
           icon={<Code className="text-purple-400" size={24} />}
           title="Projects"
-          value={userMeta?.projectsCount?.toString()}
+          value={profile?.projectsCount?.toString()}
           unit="Completed projects"
           textColor="text-purple-400"
         />
         <KPIEntry
           icon={<Zap className="text-green-400" size={24} />}
           title="Experience"
-          value={userMeta?.experienceYearsCount?.toString()}
+          value={profile?.experienceYearsCount?.toString()}
           unit="Years coding"
           textColor="text-green-400"
         />
@@ -197,9 +197,9 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
         </h2>
         {/** Track expanded jobs in state */}
         <div className="space-y-6">
-          {userMeta?.experiences &&
-            userMeta?.experiences.length > 0 &&
-            (userMeta?.experiences as Experience[])
+          {profile?.experiences &&
+            profile?.experiences.length > 0 &&
+            (profile?.experiences as Experience[])
               ?.sort(
                 (a: Experience, b: Experience) =>
                   new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
@@ -221,9 +221,9 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
           <span className="text-green-400">$</span> ./education --list
         </h2>
         <div className="space-y-6">
-          {userMeta?.educations &&
-            userMeta?.educations.length > 0 &&
-            (userMeta?.educations as Education[])?.map((education: Education) => (
+          {profile?.educations &&
+            profile?.educations.length > 0 &&
+            (profile?.educations as Education[])?.map((education: Education) => (
               <EducationEntry key={education.id} education={education} />
             ))}
         </div>
@@ -235,9 +235,9 @@ export const Home = ({ className, userMeta, pending = true }: HomeProps) => {
           <span className="text-green-400">$</span> ./certifications --verify
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {userMeta?.certifications &&
-            userMeta.certifications.length > 0 &&
-            (userMeta?.certifications as Certification[])?.map(
+          {profile?.certifications &&
+            profile.certifications.length > 0 &&
+            (profile?.certifications as Certification[])?.map(
               (cert: Certification, index: number) => (
                 <CertificationEntry key={index} cert={cert} />
               ),

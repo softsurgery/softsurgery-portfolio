@@ -19,7 +19,7 @@ export default async function HomePage() {
 
   const defaultUserId = (defaultUserDoc?.profile as UserProfile).id
 
-  const userMetasDoc = await payload.find({
+  const profileDoc = await payload.find({
     collection: 'user-profile',
     where: {
       user: {
@@ -27,8 +27,8 @@ export default async function HomePage() {
       },
     },
   })
-  const userMeta = userMetasDoc?.docs?.[0] as UserProfile
-  const pending = !userMeta
+  const profile = profileDoc?.docs?.[0] as UserProfile
+  const pending = !profile
 
-  return <Home userMeta={userMeta} pending={pending} />
+  return <Home profile={profile} pending={pending} />
 }
