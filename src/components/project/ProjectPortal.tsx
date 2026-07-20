@@ -20,14 +20,6 @@ export const ProjectPortal = async ({ className }: ProjectPortalProps) => {
     },
   })
 
-  console.log({
-    docs: projects.docs?.length,
-    totalDocs: projects.totalDocs,
-    limit: projects.limit,
-    page: projects.page,
-    totalPages: projects.totalPages,
-  })
-
   return (
     <div className={cn('container mx-auto px-4 py-8', className)}>
       <ProjectGallery projects={projects.docs} />
