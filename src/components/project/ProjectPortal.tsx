@@ -13,7 +13,7 @@ export const ProjectPortal = async ({ className }: ProjectPortalProps) => {
 
   const { docs: projects } = await payload.find({
     collection: 'projects',
-    depth: 2, // Include related fields like skills and media
+    depth: 2,
     sort: '-createdAt',
     where: {
       isHidden: { equals: false },

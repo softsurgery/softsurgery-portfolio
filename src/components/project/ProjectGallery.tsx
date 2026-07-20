@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import { cn } from '@/lib/utils'
 import { Project } from '@/payload-types'
 import { ProjectCard } from './ProjectCard'
@@ -34,9 +33,9 @@ export const ProjectGallery = ({ projects, className }: ProjectGalleryProps) => 
       </div>
 
       {/* Project Grid */}
-      <div className="flex flex-col lg:flex-row gap-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => (
-          <ProjectCard key={project.id} className="w-full lg:w-1/2 xl:w-1/3" project={project} />
+          <ProjectCard key={project.id} project={project} />
         ))}
       </div>
     </div>
