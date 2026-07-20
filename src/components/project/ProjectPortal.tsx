@@ -11,9 +11,9 @@ export const ProjectPortal = async ({ className }: ProjectPortalProps) => {
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
 
-  const { docs: projects } = await payload.find({
+  const projects = await payload.find({
     collection: 'projects',
-    depth: 2, // Include related fields like skills and media
+    depth: 2,
     sort: '-createdAt',
     where: {
       isHidden: { equals: false },
@@ -22,7 +22,7 @@ export const ProjectPortal = async ({ className }: ProjectPortalProps) => {
 
   return (
     <div className={cn('container mx-auto px-4 py-8', className)}>
-      <ProjectGallery projects={projects} />
+      <ProjectGallery projects={projects.docs} />
     </div>
   )
 }
