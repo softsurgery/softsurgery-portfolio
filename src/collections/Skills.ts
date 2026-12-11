@@ -19,6 +19,10 @@ export const Skills: CollectionConfig = {
       name: 'slug',
       type: 'text',
     },
+    {
+      name: 'category',
+      type: 'text',
+    },
   ],
   hooks: {
     beforeChange: [autoIncrement({ collection: 'skills', field: 'id' })],

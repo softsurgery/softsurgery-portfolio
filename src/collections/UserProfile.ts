@@ -16,6 +16,26 @@ export const UserProfile: CollectionConfig = {
       type: 'text',
     },
     {
+      name: 'fullName',
+      type: 'text',
+    },
+    {
+      name: 'tagline',
+      type: 'text',
+    },
+    {
+      name: 'location',
+      type: 'text',
+    },
+    {
+      name: 'availability',
+      type: 'text',
+    },
+    {
+      name: 'contactEmail',
+      type: 'email',
+    },
+    {
       name: 'progressiveText',
       type: 'text',
     },

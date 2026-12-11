@@ -166,6 +166,11 @@ export interface UserProfile {
   id: number;
   avatar?: (number | null) | Media;
   identifier?: string | null;
+  fullName?: string | null;
+  tagline?: string | null;
+  location?: string | null;
+  availability?: string | null;
+  contactEmail?: string | null;
   progressiveText?: string | null;
   description?: string | null;
   titles?:
@@ -238,6 +243,7 @@ export interface Skill {
   id: number;
   name?: string | null;
   slug?: string | null;
+  category?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -475,6 +481,11 @@ export interface UsersSelect<T extends boolean = true> {
 export interface UserProfileSelect<T extends boolean = true> {
   avatar?: T;
   identifier?: T;
+  fullName?: T;
+  tagline?: T;
+  location?: T;
+  availability?: T;
+  contactEmail?: T;
   progressiveText?: T;
   description?: T;
   titles?:
@@ -523,6 +534,7 @@ export interface SkillsSelect<T extends boolean = true> {
   id?: T;
   name?: T;
   slug?: T;
+  category?: T;
   updatedAt?: T;
   createdAt?: T;
 }

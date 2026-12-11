@@ -1,16 +1,25 @@
 import React from 'react'
+import type { Metadata } from 'next'
 import './styles.css'
 import { Layout } from '@/components/layout/Layout'
+import { getPortfolioData } from '@/lib/portfolio-data'
 
-export const metadata = {
-  title: 'Houssem Chibouni — Full Stack Developer & Code Architect',
-  description:
-    'Portfolio of Houssem Eddine Chibouni (softsurgery), full stack developer, code architect, and digital craftsman with 6+ years of experience building resilient systems.',
-  openGraph: {
-    title: 'Houssem Chibouni — Full Stack Developer',
-    description: 'Full stack developer, code architect, and digital craftsman with 6+ years of experience.',
-    type: 'website',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const { profile } = await getPortfolioData()
+  const name = profile?.fullName || profile?.identifier || 'Portfolio'
+  const role = profile?.progressiveText || profile?.tagline || ''
+  const title = role ? `${name} — ${role}` : name
+  const description = profile?.description || ''
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+    },
+  }
 }
 
 export default async function RootLayout(props: { children: React.ReactNode }) {

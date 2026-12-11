@@ -46,102 +46,18 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { UserProfile, Media } from '@/payload-types'
+import type {
+  Certification,
+  Education as EducationDoc,
+  Experience as ExperienceDoc,
+  Media,
+  Project as ProjectDoc,
+  Skill,
+  UserProfile,
+} from '@/payload-types'
 
 type View = 'overview' | 'projects' | 'experience' | 'skills' | 'contact'
 type Theme = 'cyan' | 'matrix' | 'amber' | 'monokai' | 'slate'
-
-type Project = {
-  id: string
-  name: string
-  kicker: string
-  description: string
-  stack: string[]
-  github: string
-  live?: string
-  image?: string
-  featured?: boolean
-}
-
-const fallbackProjects: Project[] = [
-  {
-    id: 'oconus',
-    name: 'OCONUS FLC',
-    kicker: 'Government logistics · 2025',
-    description:
-      'A mission-ready infrastructure logistics portal engineered for clarity, compliance, and dependable field operations.',
-    stack: ['Next.js', 'Payload CMS', 'Tailwind CSS'],
-    github: 'https://github.com/softsurgery/oconus',
-    live: 'https://www.oconusflc.com/',
-    image: '/oconus-preview.png',
-    featured: true,
-  },
-  {
-    id: 'instanct',
-    name: 'Instanct',
-    kicker: 'Real-time platform · 2024',
-    description:
-      'An event networking ecosystem connecting people across web and mobile in real time.',
-    stack: ['Next.js', 'React Native', 'Expo', 'NestJS'],
-    github: 'https://github.com/softsurgery/instanct-mobile-app',
-  },
-  {
-    id: 'llmresume',
-    name: 'llmresume',
-    kicker: 'Open source · AI tooling',
-    description:
-      'CV generation and schema validation compatible with RenderCV and local language models.',
-    stack: ['Python', 'Ollama', 'RenderCV'],
-    github: 'https://github.com/softsurgery/llmresume',
-  },
-  {
-    id: 'cashier',
-    name: 'Cashier',
-    kicker: 'Desktop product · POS',
-    description:
-      'A lightweight point-of-sale and management system built for restaurants and cafés.',
-    stack: ['Electron', 'Angular', 'SQLite'],
-    github: 'https://github.com/softsurgery/cashier',
-  },
-]
-
-const fallbackExperience = [
-  {
-    hash: 'c7a1f2e',
-    date: '2025 — 2026',
-    role: 'Software Engineer',
-    company: 'Wisevision AI Technologies',
-    location: 'Remote',
-    details:
-      'Built retail surveillance systems, Elasticsearch and NVIDIA Metropolis integrations, and interfaces for AI agents.',
-  },
-  {
-    hash: '91db84a',
-    date: '2023 — PRESENT',
-    role: 'Junior Software Developer & Intern Coordinator',
-    company: 'Zedney Creative',
-    location: 'Bizerte, Tunisia',
-    details:
-      'Shipped tender, invoicing, survey, and recruitment platforms while mentoring the next cohort of developers.',
-  },
-  {
-    hash: '4e630bd',
-    date: '2022 — 2023',
-    role: 'Software Developer Intern',
-    company: 'Zedney Creative',
-    location: 'Bizerte, Tunisia',
-    details:
-      'Developed a tutoring platform and a full-stack invoicing system across React, Spring Boot, Django, and PostgreSQL.',
-  },
-]
-
-const skillsList = [
-  ['Frontend', ['React', 'Next.js', 'Angular', 'React Native', 'Tailwind CSS', 'TypeScript']],
-  ['Backend', ['NestJS', 'Spring Boot', 'Django', 'PostgreSQL', 'Payload CMS', 'Strapi']],
-  ['AI / ML', ['NVIDIA Metropolis', 'Ollama', 'Local LLMs', 'Agent UI', 'Elasticsearch']],
-  ['DevOps & Cloud', ['Docker', 'Linux', 'CI / CD', 'Cloud Architecture', 'Git']],
-  ['Tools', ['Electron', 'Expo', 'SQLite', 'Figma', 'Postman']],
-] as const
 
 const navItems: { id: View; label: string; command: string }[] = [
   { id: 'overview', label: 'Overview', command: '~/' },
@@ -159,20 +75,59 @@ const themes: { id: Theme; label: string; color: string }[] = [
   { id: 'slate', label: 'Minimal Slate', color: 'bg-theme-slate' },
 ]
 
+function formatYear(dateStr?: string | null): string {
+  if (!dateStr) return ''
+  const year = new Date(dateStr).getFullYear()
+  return Number.isNaN(year) ? '' : String(year)
+}
+
+function getInitials(name?: string | null, fallback = 'PF'): string {
+  if (!name) return fallback.slice(0, 2).toUpperCase()
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return fallback.slice(0, 2).toUpperCase()
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function getContactEmail(profile?: UserProfile): string | undefined {
+  if (profile?.contactEmail) return profile.contactEmail
+  if (profile?.user && typeof profile.user === 'object') {
+    return profile.user.email
+  }
+  return undefined
+}
+
 interface HomeProps {
   className?: string
   profile?: UserProfile
+  projects?: ProjectDoc[]
+  experiences?: ExperienceDoc[]
+  educations?: EducationDoc[]
+  certifications?: Certification[]
+  skills?: Skill[]
   pending?: boolean
 }
 
-export function Home({ className, profile, pending = false }: HomeProps) {
+export function Home({
+  className,
+  profile,
+  projects = [],
+  experiences = [],
+  educations = [],
+  certifications = [],
+  skills = [],
+}: HomeProps) {
+  const handle = profile?.identifier || 'portfolio'
+  const initials = getInitials(profile?.fullName, handle)
+  const headerTagline = profile?.tagline || profile?.progressiveText || ''
+  const availability = profile?.availability || ''
   const { theme: colorMode, setTheme: setColorMode, resolvedTheme } = useTheme()
   const [view, setView] = useState<View>('overview')
   const [theme, setTheme] = useState<Theme>('cyan')
   const [scanlines, setScanlines] = useState(true)
   const [sound, setSound] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
   const [history, setHistory] = useState<string[]>([
     'system initialized',
     'session restored — welcome back',
@@ -298,13 +253,15 @@ export function Home({ className, profile, pending = false }: HomeProps) {
             aria-label="Go to overview"
           >
             <span className="grid size-8 place-items-center border-2 border-signal/40 bg-signal/10 font-mono text-sm font-bold text-signal">
-              HC
+              {initials}
             </span>
             <span>
-              <span className="block text-sm font-semibold leading-none">softsurgery</span>
-              <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
-                SYSTEMS / PRODUCT / AI
-              </span>
+              <span className="block text-sm font-semibold leading-none">{handle}</span>
+              {headerTagline && (
+                <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
+                  {headerTagline}
+                </span>
+              )}
             </span>
           </button>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
@@ -407,7 +364,7 @@ export function Home({ className, profile, pending = false }: HomeProps) {
             </aside>
             <section className="min-w-0">
               <div className="flex h-11 items-center gap-2 overflow-x-auto border-b-2 border-border bg-panel px-4 font-mono text-[11px] text-muted-foreground">
-                <span className="text-signal">user@softsurgery</span>
+                <span className="text-signal">user@{handle}</span>
                 <span>:</span>
                 <span>~/{view === 'overview' ? '' : view}</span>
                 <span className="text-signal">$</span>
@@ -415,16 +372,29 @@ export function Home({ className, profile, pending = false }: HomeProps) {
               </div>
               <div className="view-stage p-5 sm:p-8 lg:p-10" key={view}>
                 {view === 'overview' && (
-                  <Overview onNavigate={navigate} profile={profile} />
+                  <Overview
+                    onNavigate={navigate}
+                    profile={profile}
+                    projectsCount={projects.length}
+                  />
                 )}
-                {view === 'projects' && <Projects onSelect={setSelectedProject} />}
-                {view === 'experience' && <Experience />}
-                {view === 'skills' && <Skills />}
+                {view === 'projects' && (
+                  <Projects projects={projects} onSelect={setSelectedProject} />
+                )}
+                {view === 'experience' && (
+                  <Experience
+                    experiences={experiences}
+                    educations={educations}
+                    certifications={certifications}
+                  />
+                )}
+                {view === 'skills' && <Skills skills={skills} />}
                 {view === 'contact' && <Contact profile={profile} />}
               </div>
             </section>
           </div>
           <CommandBar
+            handle={handle}
             history={history}
             command={command}
             setCommand={setCommand}
@@ -433,9 +403,11 @@ export function Home({ className, profile, pending = false }: HomeProps) {
           />
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-border bg-panel px-4 py-2 font-mono text-[10px] text-muted-foreground">
             <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-success font-medium">
-                <span className="size-1.5 rounded-full bg-success pulse-dot" /> AVAILABLE FOR HIRE
-              </span>
+              {availability && (
+                <span className="flex items-center gap-1.5 text-success font-medium uppercase">
+                  <span className="size-1.5 rounded-full bg-success pulse-dot" /> {availability}
+                </span>
+              )}
               <span>BRANCH: main</span>
             </div>
             <div className="flex items-center gap-4">
@@ -535,16 +507,23 @@ function TerminalChrome({
 function Overview({
   onNavigate,
   profile,
+  projectsCount,
 }: {
   onNavigate: (view: View) => void
   profile?: UserProfile
+  projectsCount: number
 }) {
-  const avatarUrl = profile?.avatar ? ((profile.avatar as Media)?.url as string) : null
-  const githubUrl = profile?.github || 'https://github.com/softsurgery'
-  const linkedinUrl =
-    profile?.linkedin || 'https://www.linkedin.com/in/houssem-eddine-chibouni-940a10230/'
-  const twitterUrl = profile?.twitter || 'https://twitter.com'
-  const email = (profile?.user as any)?.email || 'clangtutor@gmail.com'
+  const avatarUrl =
+    profile?.avatar && typeof profile.avatar === 'object' ? (profile.avatar as Media).url : null
+  const githubUrl = profile?.github || undefined
+  const linkedinUrl = profile?.linkedin || undefined
+  const email = getContactEmail(profile)
+  const displayName = profile?.fullName || profile?.identifier || 'Portfolio'
+  const nameWords = displayName.trim().split(/\s+/)
+  const lastWord = nameWords.length > 1 ? nameWords.pop() : null
+  const leadingName = nameWords.join(' ')
+  const yearsCount = profile?.experienceYearsCount
+  const totalProjects = profile?.projectsCount ?? projectsCount
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -558,21 +537,24 @@ function Overview({
         <div>
           <p className="mb-4 font-mono text-xs text-signal">&gt; whoami</p>
           <h1 className="max-w-3xl text-4xl font-bold leading-[1.03] sm:text-6xl lg:text-7xl">
-            Houssem Eddine
-            <br />
-            <span className="text-muted-foreground">Chibouni.</span>
+            {leadingName}
+            {lastWord && (
+              <>
+                <br />
+                <span className="text-muted-foreground">{lastWord}.</span>
+              </>
+            )}
           </h1>
-          <p className="mt-5 font-mono text-sm text-signal">
-            <span className="typing-line">
-              {profile?.progressiveText ||
-                'Full Stack Developer · Code Architect · Digital Craftsman'}
-            </span>
-          </p>
-          <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-            The suitable <span className="text-foreground font-semibold">“IT Department”</span>{' '}
-            for your next project. I design and engineer resilient products from first commit to
-            production.
-          </p>
+          {profile?.progressiveText && (
+            <p className="mt-5 font-mono text-sm text-signal">
+              <span className="typing-line">{profile.progressiveText}</span>
+            </p>
+          )}
+          {profile?.description && (
+            <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
+              {profile.description}
+            </p>
+          )}
           <div className="mt-8 flex flex-wrap gap-3">
             <Button
               onClick={() => onNavigate('projects')}
@@ -580,15 +562,17 @@ function Overview({
             >
               Explore work <ArrowDownRight className="ml-1 size-4" />
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="h-11 rounded-none border-2 border-border bg-transparent px-5 font-mono text-xs hover:bg-accent"
-            >
-              <a href={`mailto:${email}`}>
-                Start a conversation <Mail className="ml-1 size-4" />
-              </a>
-            </Button>
+            {email && (
+              <Button
+                asChild
+                variant="outline"
+                className="h-11 rounded-none border-2 border-border bg-transparent px-5 font-mono text-xs hover:bg-accent"
+              >
+                <a href={`mailto:${email}`}>
+                  Start a conversation <Mail className="ml-1 size-4" />
+                </a>
+              </Button>
+            )}
           </div>
         </div>
         <div className="border-2 border-border bg-panel p-5">
@@ -600,72 +584,86 @@ function Overview({
             <div className="mt-4 overflow-hidden border-2 border-border aspect-square w-24 mx-auto sm:w-32">
               <img
                 src={avatarUrl}
-                alt="Houssem Eddine Chibouni avatar"
+                alt={`${displayName} avatar`}
                 className="h-full w-full object-cover"
               />
             </div>
           )}
           <pre className="mt-5 whitespace-pre-wrap font-mono text-xs leading-7 text-muted-foreground">
             <span className="text-signal">{'{'}</span>
+            {profile?.location && (
+              <>
+                {`\n  `}
+                <span className="text-code-key">&quot;location&quot;</span>:{' '}
+                <span className="text-code-string">&quot;{profile.location}&quot;</span>,
+              </>
+            )}
+            {yearsCount != null && (
+              <>
+                {`\n  `}
+                <span className="text-code-key">&quot;experience&quot;</span>:{' '}
+                <span className="text-code-number">&quot;{yearsCount}+ years&quot;</span>,
+              </>
+            )}
             {`\n  `}
-            <span className="text-code-key">"location"</span>:{' '}
-            <span className="text-code-string">"Tunisia"</span>,{`\n  `}
-            <span className="text-code-key">"experience"</span>:{' '}
-            <span className="text-code-number">
-              "{profile?.experienceYearsCount ? profile.experienceYearsCount : 6}+ years"
-            </span>
-            ,{`\n  `}
-            <span className="text-code-key">"projects"</span>:{' '}
-            <span className="text-code-number">
-              {profile?.projectsCount ? profile.projectsCount : '25+'}
-            </span>
-            ,{`\n  `}
-            <span className="text-code-key">"status"</span>:{' '}
-            <span className="text-code-string">"available"</span>
+            <span className="text-code-key">&quot;projects&quot;</span>:{' '}
+            <span className="text-code-number">{totalProjects}</span>
+            {profile?.availability && (
+              <>
+                ,{`\n  `}
+                <span className="text-code-key">&quot;status&quot;</span>:{' '}
+                <span className="text-code-string">&quot;{profile.availability}&quot;</span>
+              </>
+            )}
             {`\n`}
             <span className="text-signal">{'}'}</span>
           </pre>
-          <div className="mt-5 flex justify-center gap-2 border-t-2 border-border pt-4">
-            <Button
-              asChild
-              size="icon"
-              variant="ghost"
-              className="text-muted-foreground hover:text-signal"
-            >
-              <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
-                <Github className="size-4" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="icon"
-              variant="ghost"
-              className="text-muted-foreground hover:text-signal"
-            >
-              <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                <Linkedin className="size-4" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="icon"
-              variant="ghost"
-              className="text-muted-foreground hover:text-signal"
-            >
-              <a href={`mailto:${email}`} aria-label="Email">
-                <Mail className="size-4" />
-              </a>
-            </Button>
-          </div>
+          {(githubUrl || linkedinUrl || email) && (
+            <div className="mt-5 flex justify-center gap-2 border-t-2 border-border pt-4">
+              {githubUrl && (
+                <Button
+                  asChild
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-signal"
+                >
+                  <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
+                    <Github className="size-4" />
+                  </a>
+                </Button>
+              )}
+              {linkedinUrl && (
+                <Button
+                  asChild
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-signal"
+                >
+                  <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                    <Linkedin className="size-4" />
+                  </a>
+                </Button>
+              )}
+              {email && (
+                <Button
+                  asChild
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-signal"
+                >
+                  <a href={`mailto:${email}`} aria-label="Email">
+                    <Mail className="size-4" />
+                  </a>
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-14 grid border-y-2 border-border sm:grid-cols-3">
         {[
-          [
-            profile?.experienceYearsCount ? `${profile.experienceYearsCount}+` : '06+',
-            'Years shipping',
-          ],
-          [profile?.projectsCount ? `${profile.projectsCount}+` : '25+', 'Projects completed'],
+          [yearsCount != null ? `${String(yearsCount).padStart(2, '0')}+` : '00', 'Years shipping'],
+          [String(totalProjects), 'Projects completed'],
           ['∞', 'Curiosity index'],
         ].map(([value, label], index) => (
           <div
@@ -706,7 +704,29 @@ function SectionHead({
   )
 }
 
-function Projects({ onSelect }: { onSelect: (project: Project) => void }) {
+function getProjectImageUrl(project: ProjectDoc): string | undefined {
+  if (!project.image?.length) return undefined
+  const first = project.image[0]
+  if (typeof first === 'object' && first !== null && 'url' in first) {
+    return first.url ?? undefined
+  }
+  return undefined
+}
+
+function getProjectStack(project: ProjectDoc): string[] {
+  if (!project.skills?.length) return []
+  return project.skills
+    .map((skill) => (typeof skill === 'object' && skill !== null ? skill.name : null))
+    .filter((name): name is string => Boolean(name))
+}
+
+function Projects({
+  projects,
+  onSelect,
+}: {
+  projects: ProjectDoc[]
+  onSelect: (project: ProjectDoc) => void
+}) {
   return (
     <div className="mx-auto max-w-5xl">
       <SectionHead
@@ -714,91 +734,123 @@ function Projects({ onSelect }: { onSelect: (project: Project) => void }) {
         title="Selected projects"
         subtitle="Production systems, useful tools, and purposeful experiments."
       />
-      <div className="grid gap-4 md:grid-cols-2">
-        {fallbackProjects.map((project) => (
-          <article
-            key={project.id}
-            className={cn(
-              'project-card group relative overflow-hidden border-2 border-border bg-panel',
-              project.featured && 'md:col-span-2 md:grid md:grid-cols-[1.1fr_.9fr]',
-            )}
-          >
-            {project.image && (
-              <div className="relative aspect-[16/9] overflow-hidden border-b-2 border-border md:aspect-auto md:border-b-0 md:border-r-2">
-                <img
-                  src={project.image}
-                  alt={`${project.name} preview`}
-                  className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.025]"
-                />
-                <div className="absolute inset-0 bg-image-shade" />
-              </div>
-            )}
-            <div className="flex min-h-[260px] flex-col p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[10px] uppercase text-signal font-semibold">
-                    {project.kicker}
-                  </p>
-                  <h2 className="mt-2 text-2xl font-bold">{project.name}</h2>
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  0{fallbackProjects.indexOf(project) + 1}
-                </span>
-              </div>
-              <p className="mt-5 text-sm leading-6 text-muted-foreground font-sans">
-                {project.description}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {project.stack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="border-2 border-border bg-background px-2 py-1 font-mono text-[10px] text-muted-foreground"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-auto flex items-center gap-2 pt-7">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-none font-mono text-[11px]"
-                  onClick={() => onSelect(project)}
-                >
-                  Inspect <ChevronRight className="ml-1 size-3.5" />
-                </Button>
-                <Button asChild variant="ghost" size="icon">
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`${project.name} on GitHub`}
-                  >
-                    <Github className="size-4" />
-                  </a>
-                </Button>
-                {project.live && (
-                  <Button asChild variant="ghost" size="icon">
-                    <a
-                      href={project.live}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Visit ${project.name}`}
-                    >
-                      <ArrowUpRight className="size-4" />
-                    </a>
-                  </Button>
+      {projects.length === 0 ? (
+        <div className="border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
+          No projects found in database.
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {projects.map((project, index) => {
+            const imageUrl = getProjectImageUrl(project)
+            const stack = getProjectStack(project)
+            const year = formatYear(project.startDate)
+            const kicker = [project.status, year].filter(Boolean).join(' · ')
+            const featured = index === 0 && Boolean(imageUrl)
+
+            return (
+              <article
+                key={project.id}
+                className={cn(
+                  'project-card group relative overflow-hidden border-2 border-border bg-panel',
+                  featured && 'md:col-span-2 md:grid md:grid-cols-[1.1fr_.9fr]',
                 )}
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+              >
+                {imageUrl && (
+                  <div className="relative aspect-[16/9] overflow-hidden border-b-2 border-border md:aspect-auto md:border-b-0 md:border-r-2">
+                    <img
+                      src={imageUrl}
+                      alt={`${project.title} preview`}
+                      className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.025]"
+                    />
+                    <div className="absolute inset-0 bg-image-shade" />
+                  </div>
+                )}
+                <div className="flex min-h-[260px] flex-col p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      {kicker && (
+                        <p className="font-mono text-[10px] uppercase text-signal font-semibold">
+                          {kicker}
+                        </p>
+                      )}
+                      <h2 className="mt-2 text-2xl font-bold">{project.title}</h2>
+                    </div>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+                  {project.description && (
+                    <p className="mt-5 text-sm leading-6 text-muted-foreground font-sans">
+                      {project.description}
+                    </p>
+                  )}
+                  {stack.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {stack.map((tech) => (
+                        <span
+                          key={tech}
+                          className="border-2 border-border bg-background px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-auto flex items-center gap-2 pt-7">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none font-mono text-[11px]"
+                      onClick={() => onSelect(project)}
+                    >
+                      Inspect <ChevronRight className="ml-1 size-3.5" />
+                    </Button>
+                    {project.githubUrl && (
+                      <Button asChild variant="ghost" size="icon">
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${project.title} on GitHub`}
+                        >
+                          <Github className="size-4" />
+                        </a>
+                      </Button>
+                    )}
+                    {project.liveUrl && (
+                      <Button asChild variant="ghost" size="icon">
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Visit ${project.title}`}
+                        >
+                          <ArrowUpRight className="size-4" />
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
 
-function Experience() {
+function Experience({
+  experiences,
+  educations,
+  certifications,
+}: {
+  experiences: ExperienceDoc[]
+  educations: EducationDoc[]
+  certifications: Certification[]
+}) {
+  const hasCredentials = educations.length > 0 || certifications.length > 0
+
   return (
     <div className="mx-auto max-w-4xl">
       <SectionHead
@@ -809,62 +861,107 @@ function Experience() {
       <div className="mb-8 border-2 border-border bg-panel p-4 font-mono text-xs text-muted-foreground">
         <span className="text-signal">$</span> git log --graph --all --decorate
       </div>
-      <div>
-        {fallbackExperience.map((item, index) => (
-          <article key={item.hash} className="grid grid-cols-[24px_1fr] gap-4">
-            <div className="relative flex justify-center">
-              <span className="relative z-10 mt-2 size-2.5 rounded-full border-2 border-signal bg-background" />
-              {index < fallbackExperience.length - 1 && (
-                <span className="absolute bottom-0 top-4 w-0.5 bg-border" />
-              )}
-            </div>
-            <div className="pb-10">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                <span className="bg-signal/15 px-2 py-1 text-signal font-semibold">
-                  {item.hash}
-                </span>
-                <span className="text-muted-foreground">{item.date}</span>
-                <span className="text-muted-foreground">· {item.location}</span>
-              </div>
-              <h2 className="mt-4 text-xl font-bold">{item.role}</h2>
-              <p className="mt-1 text-sm text-signal font-mono">@ {item.company}</p>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground font-sans">
-                {item.details}
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="grid gap-3 border-t-2 border-border pt-8 md:grid-cols-2">
-        <Education
-          title="Master's in Business Intelligence & Cloud Computing"
-          meta="ISET Bizerte · 2025 — Present"
-        />
-        <Education
-          title="Licentiate in CS — Software Engineering"
-          meta="Université de Carthage · 2020 — 2023"
-        />
-        <Education title="Linux & Shell Scripting" meta="IBM Certification" />
-        <Education
-          title="AI Applications with Python & Flask"
-          meta="IBM Certification · Google · Meta"
-        />
-      </div>
+      {experiences.length === 0 ? (
+        <div className="mb-8 border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
+          No experience entries found in database.
+        </div>
+      ) : (
+        <div>
+          {experiences.map((item, index) => {
+            const hash = String(item.id).padStart(7, '0')
+            const date = `${formatYear(item.startDate)} — ${item.endDate ? formatYear(item.endDate) : 'PRESENT'}`
+            const location = [item.location, item.presence].filter(Boolean).join(' · ')
+            const details = (item.description || [])
+              .map((d) => d.text)
+              .filter((text): text is string => Boolean(text))
+
+            return (
+              <article key={item.id} className="grid grid-cols-[24px_1fr] gap-4">
+                <div className="relative flex justify-center">
+                  <span className="relative z-10 mt-2 size-2.5 rounded-full border-2 border-signal bg-background" />
+                  {index < experiences.length - 1 && (
+                    <span className="absolute bottom-0 top-4 w-0.5 bg-border" />
+                  )}
+                </div>
+                <div className="pb-10">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                    <span className="bg-signal/15 px-2 py-1 text-signal font-semibold">
+                      {hash}
+                    </span>
+                    <span className="text-muted-foreground">{date}</span>
+                    {location && <span className="text-muted-foreground">· {location}</span>}
+                  </div>
+                  {item.title && <h2 className="mt-4 text-xl font-bold">{item.title}</h2>}
+                  {item.company && (
+                    <p className="mt-1 text-sm text-signal font-mono">@ {item.company}</p>
+                  )}
+                  {details.length > 0 && (
+                    <div className="mt-4 max-w-2xl space-y-2 text-sm leading-7 text-muted-foreground font-sans">
+                      {details.map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+      {hasCredentials && (
+        <div className="grid gap-3 border-t-2 border-border pt-8 md:grid-cols-2">
+          {educations.map((edu) => {
+            const period = `${formatYear(edu.startDate)} — ${edu.endDate ? formatYear(edu.endDate) : 'Present'}`
+            const meta = [edu.institution, period].filter(Boolean).join(' · ')
+            return (
+              <Education
+                key={`edu-${edu.id}`}
+                label="EDUCATION_NODE"
+                title={edu.title || ''}
+                meta={meta}
+              />
+            )
+          })}
+          {certifications.map((cert) => {
+            const year = formatYear(cert.issued)
+            const meta = [cert.issuer, year].filter(Boolean).join(' · ')
+            return (
+              <Education
+                key={`cert-${cert.id}`}
+                label="CERTIFIED_NODE"
+                title={cert.title || ''}
+                meta={meta}
+              />
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
 
-function Education({ title, meta }: { title: string; meta: string }) {
+function Education({ label, title, meta }: { label: string; title: string; meta: string }) {
   return (
     <div className="border-2 border-border bg-panel p-4">
-      <p className="font-mono text-[10px] text-signal font-semibold">CERTIFIED_NODE</p>
+      <p className="font-mono text-[10px] text-signal font-semibold">{label}</p>
       <h3 className="mt-2 text-sm font-semibold">{title}</h3>
-      <p className="mt-2 text-xs text-muted-foreground">{meta}</p>
+      {meta && <p className="mt-2 text-xs text-muted-foreground">{meta}</p>}
     </div>
   )
 }
 
-function Skills() {
+function Skills({ skills }: { skills: Skill[] }) {
+  const grouped = useMemo(() => {
+    const map = new Map<string, Skill[]>()
+    for (const skill of skills) {
+      const cat = skill.category?.trim() || 'Skills'
+      const list = map.get(cat) ?? []
+      list.push(skill)
+      map.set(cat, list)
+    }
+    return Array.from(map.entries())
+  }, [skills])
+
   return (
     <div className="mx-auto max-w-5xl">
       <SectionHead
@@ -872,47 +969,57 @@ function Skills() {
         title="Capability matrix"
         subtitle="A pragmatic toolkit for taking products from architecture to a dependable release."
       />
-      <div className="grid gap-0.5 border-2 border-border bg-border md:grid-cols-2">
-        {skillsList.map(([category, items], index) => (
-          <div
-            key={category}
-            className={cn('bg-panel p-6', index === skillsList.length - 1 && 'md:col-span-2')}
-          >
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="font-mono text-xs text-signal font-semibold">
-                {category.toUpperCase()}
-              </h2>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {items.map((skill) => (
-                <span
-                  key={skill}
-                  className="group flex items-center gap-2 border-2 border-border bg-background px-3 py-2 text-xs text-muted-foreground transition hover:border-signal/50 hover:text-foreground font-mono"
-                >
-                  <span className="size-1 bg-signal opacity-60 transition group-hover:opacity-100" />
-                  {skill}
+      {grouped.length === 0 ? (
+        <div className="border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
+          No skills found in database.
+        </div>
+      ) : (
+        <div className="grid gap-0.5 border-2 border-border bg-border md:grid-cols-2">
+          {grouped.map(([category, items], index) => (
+            <div
+              key={category}
+              className={cn(
+                'bg-panel p-6',
+                grouped.length % 2 === 1 && index === grouped.length - 1 && 'md:col-span-2',
+              )}
+            >
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="font-mono text-xs text-signal font-semibold">
+                  {category.toUpperCase()}
+                </h2>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {String(index + 1).padStart(2, '0')}
                 </span>
-              ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {items.map((skill) => (
+                  <span
+                    key={skill.id}
+                    className="group flex items-center gap-2 border-2 border-border bg-background px-3 py-2 text-xs text-muted-foreground transition hover:border-signal/50 hover:text-foreground font-mono"
+                  >
+                    <span className="size-1 bg-signal opacity-60 transition group-hover:opacity-100" />
+                    {skill.name}
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
 function Contact({ profile }: { profile?: UserProfile }) {
   const [sent, setSent] = useState(false)
-  const contactEmail = (profile?.user as any)?.email || 'clangtutor@gmail.com'
-  const githubUrl = profile?.github || 'https://github.com/softsurgery'
-  const linkedinUrl =
-    profile?.linkedin || 'https://www.linkedin.com/in/houssem-eddine-chibouni-940a10230/'
+  const handle = profile?.identifier || 'portfolio'
+  const contactEmail = getContactEmail(profile)
+  const githubUrl = profile?.github || undefined
+  const linkedinUrl = profile?.linkedin || undefined
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!contactEmail) return
     const data = new FormData(event.currentTarget)
     const name = String(data.get('name') || '').trim()
     const email = String(data.get('email') || '').trim()
@@ -936,27 +1043,35 @@ function Contact({ profile }: { profile?: UserProfile }) {
       />
       <div className="grid gap-8 lg:grid-cols-[1fr_1.35fr]">
         <div>
-          <p className="font-mono text-xs text-signal">softsurgery sendmail \</p>
-          <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-            --to {contactEmail}
-          </p>
+          <p className="font-mono text-xs text-signal">{handle} sendmail \</p>
+          {contactEmail && (
+            <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
+              --to {contactEmail}
+            </p>
+          )}
           <h2 className="mt-8 text-3xl font-bold">Let’s build something that holds up.</h2>
           <p className="mt-5 text-sm leading-7 text-muted-foreground">
             Available for select freelance work, technical partnerships, and product engineering
             roles.
           </p>
-          <div className="mt-8 flex gap-2">
-            <Button asChild variant="outline" size="icon">
-              <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
-                <Github className="size-4" />
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="icon">
-              <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                <Linkedin className="size-4" />
-              </a>
-            </Button>
-          </div>
+          {(githubUrl || linkedinUrl) && (
+            <div className="mt-8 flex gap-2">
+              {githubUrl && (
+                <Button asChild variant="outline" size="icon">
+                  <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
+                    <Github className="size-4" />
+                  </a>
+                </Button>
+              )}
+              {linkedinUrl && (
+                <Button asChild variant="outline" size="icon">
+                  <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                    <Linkedin className="size-4" />
+                  </a>
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <form onSubmit={submit} className="border-2 border-border bg-panel p-5 sm:p-7">
           {sent ? (
@@ -1025,12 +1140,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function CommandBar({
+  handle,
   history,
   command,
   setCommand,
   runCommand,
   inputRef,
 }: {
+  handle: string
   history: string[]
   command: string
   setCommand: (value: string) => void
@@ -1045,7 +1162,7 @@ function CommandBar({
         ))}
       </div>
       <div className="flex items-center gap-2 font-mono text-xs">
-        <span className="shrink-0 text-signal font-semibold">softsurgery $</span>
+        <span className="shrink-0 text-signal font-semibold">{handle} $</span>
         <input
           ref={inputRef}
           value={command}
@@ -1132,60 +1249,75 @@ function ProjectDialog({
   project,
   onClose,
 }: {
-  project: Project | null
+  project: ProjectDoc | null
   onClose: () => void
 }) {
+  const imageUrl = project ? getProjectImageUrl(project) : undefined
+  const stack = project ? getProjectStack(project) : []
+  const year = project ? formatYear(project.startDate) : ''
+  const kicker = project ? [project.status, year].filter(Boolean).join(' · ') : ''
+
   return (
     <Dialog open={Boolean(project)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-none border-2 border-border bg-background p-0 sm:max-w-3xl">
         {project && (
           <>
             <DialogHeader className="border-b-2 border-border p-6">
-              <p className="font-mono text-[10px] uppercase text-signal font-semibold">
-                {project.kicker}
-              </p>
-              <DialogTitle className="text-2xl mt-1">{project.name}</DialogTitle>
-              <DialogDescription className="max-w-xl leading-6 mt-2">
-                {project.description}
-              </DialogDescription>
+              {kicker && (
+                <p className="font-mono text-[10px] uppercase text-signal font-semibold">
+                  {kicker}
+                </p>
+              )}
+              <DialogTitle className="text-2xl mt-1">{project.title}</DialogTitle>
+              {project.description && (
+                <DialogDescription className="max-w-xl leading-6 mt-2">
+                  {project.description}
+                </DialogDescription>
+              )}
             </DialogHeader>
-            {project.image && (
+            {imageUrl && (
               <div className="border-b-2 border-border bg-panel p-3">
                 <img
-                  src={project.image}
-                  alt={`${project.name} website screenshot`}
+                  src={imageUrl}
+                  alt={`${project.title} website screenshot`}
                   className="aspect-[16/8] w-full object-cover object-top border-2 border-border"
                 />
               </div>
             )}
             <div className="p-6">
-              <div className="flex flex-wrap gap-2">
-                {project.stack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="border-2 border-border bg-panel px-2 py-1 font-mono text-[10px] text-muted-foreground"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Button
-                  asChild
-                  className="rounded-none bg-signal text-signal-foreground hover:bg-signal/90 font-mono text-xs font-semibold"
-                >
-                  <a href={project.github} target="_blank" rel="noreferrer">
-                    <Github className="mr-2 size-4" /> View source
-                  </a>
-                </Button>
-                {project.live && (
-                  <Button asChild variant="outline" className="rounded-none font-mono text-xs">
-                    <a href={project.live} target="_blank" rel="noreferrer">
-                      Visit live <ArrowUpRight className="ml-1 size-4" />
-                    </a>
-                  </Button>
-                )}
-              </div>
+              {stack.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="border-2 border-border bg-panel px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {(project.githubUrl || project.liveUrl) && (
+                <div className="mt-7 flex flex-wrap gap-3">
+                  {project.githubUrl && (
+                    <Button
+                      asChild
+                      className="rounded-none bg-signal text-signal-foreground hover:bg-signal/90 font-mono text-xs font-semibold"
+                    >
+                      <a href={project.githubUrl} target="_blank" rel="noreferrer">
+                        <Github className="mr-2 size-4" /> View source
+                      </a>
+                    </Button>
+                  )}
+                  {project.liveUrl && (
+                    <Button asChild variant="outline" className="rounded-none font-mono text-xs">
+                      <a href={project.liveUrl} target="_blank" rel="noreferrer">
+                        Visit live <ArrowUpRight className="ml-1 size-4" />
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </>
         )}

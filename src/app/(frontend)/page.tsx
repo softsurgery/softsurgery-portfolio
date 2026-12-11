@@ -1,33 +1,21 @@
-import { headers as getHeaders } from 'next/headers.js'
-import { getPayload } from 'payload'
-
-import config from '@/payload.config'
 import './styles.css'
 import { Home } from '@/components/portfolio/Home'
-import { UserProfile } from '@/payload-types'
+import { getPortfolioData } from '@/lib/portfolio-data'
+
+export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
+  const data = await getPortfolioData()
 
-  const defaultUserDoc = await payload.findGlobal({
-    slug: 'settings',
-  })
-
-  const defaultUserId = (defaultUserDoc?.profile as UserProfile).id
-
-  const profileDoc = await payload.find({
-    collection: 'user-profile',
-    where: {
-      user: {
-        equals: defaultUserId,
-      },
-    },
-  })
-  const profile = profileDoc?.docs?.[0] as UserProfile
-  const pending = !profile
-
-  return <Home profile={profile} pending={pending} />
+  return (
+    <Home
+      profile={data.profile ?? undefined}
+      projects={data.projects}
+      experiences={data.experiences}
+      educations={data.educations}
+      certifications={data.certifications}
+      skills={data.skills}
+      pending={!data.profile}
+    />
+  )
 }
