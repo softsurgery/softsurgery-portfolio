@@ -1,11 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Footer } from '@/components/layout/Footer'
-import { Header } from '@/components/layout/Header'
-import { Nav, NavProvider } from '@/components/layout/Nav'
-import { cn } from '@/lib/utils'
 import { ThemeProvider } from './ThemeProvider'
+import { cn } from '@/lib/utils'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -13,32 +10,11 @@ interface LayoutProps {
 }
 
 export const Layout = ({ children, className }: LayoutProps) => {
-  const navItems = [
-    { id: 'home', label: './home', icon: '~', url: '/' },
-    { id: 'projects', label: './projects', icon: '#', url: '/projects' },
-    { id: 'articles', label: './articles', icon: '^', url: '/articles' },
-    { id: 'contact', label: './contact', icon: '@', url: '/contact' },
-  ]
-
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
-      <NavProvider>
-        <div
-          className={cn(
-            'flex flex-col flex-1 overflow-hidden min-h-screen max-h-screen bg-background text-foreground font-mono',
-            className,
-          )}
-        >
-          <Header />
-          <div className="flex flex-row flex-1 overflow-hidden">
-            <Nav items={navItems} />
-            <main className="flex flex-col flex-1 overflow-auto p-4 sm:p-8 container mx-auto no-scrollbar">
-              {children}
-            </main>
-          </div>
-          <Footer />
-        </div>
-      </NavProvider>
+      <div className={cn('min-h-screen bg-background text-foreground selection:bg-signal/20', className)}>
+        {children}
+      </div>
     </ThemeProvider>
   )
 }
