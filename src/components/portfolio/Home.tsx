@@ -1,31 +1,25 @@
 'use client'
 
-import React, { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import React, { FormEvent, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useGSAP } from '@gsap/react'
 import {
-  ArrowDownRight,
   ArrowUpRight,
-  BriefcaseBusiness,
+  Award,
   Check,
   ChevronRight,
-  Circle,
-  Code2,
-  Command,
   Github,
+  GraduationCap,
   Linkedin,
   Mail,
+  MapPin,
   Menu,
-  MonitorCog,
-  Moon,
-  Palette,
   Send,
-  Sparkles,
-  Sun,
-  Terminal,
-  Volume2,
-  VolumeX,
+  Twitter,
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { ThemeSwitcher } from '@/components/ui/theme-switcher'
+import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -36,7 +30,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
 import {
   Sheet,
   SheetContent,
@@ -56,24 +49,23 @@ import type {
   UserProfile,
 } from '@/payload-types'
 
-type View = 'overview' | 'projects' | 'experience' | 'skills' | 'contact'
-type Theme = 'cyan' | 'matrix' | 'amber' | 'monokai' | 'slate'
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const navItems: { id: View; label: string; command: string }[] = [
-  { id: 'overview', label: 'Overview', command: '~/' },
-  { id: 'projects', label: 'Projects', command: 'ls ./projects' },
-  { id: 'experience', label: 'Experience', command: 'git log' },
-  { id: 'skills', label: 'Skills', command: 'cat skills.json' },
-  { id: 'contact', label: 'Contact', command: './contact.sh' },
-]
+const SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'projects', label: 'Work' },
+  { id: 'experience', label: 'Journey' },
+  { id: 'skills', label: 'Capabilities' },
+  { id: 'contact', label: 'Contact' },
+] as const
 
-const themes: { id: Theme; label: string; color: string }[] = [
-  { id: 'cyan', label: 'Electric Cyan', color: 'bg-signal' },
-  { id: 'matrix', label: 'Matrix Green', color: 'bg-theme-matrix' },
-  { id: 'amber', label: 'Cyber Amber', color: 'bg-theme-amber' },
-  { id: 'monokai', label: 'Monokai', color: 'bg-theme-monokai' },
-  { id: 'slate', label: 'Minimal Slate', color: 'bg-theme-slate' },
-]
+const CHIP_PALETTES = [
+  { bg: 'bg-[#ffe5f7] dark:bg-[#f955b2]/15', border: 'border-[#f955b2]/45', text: 'text-[#a10e64] dark:text-[#ff8ed0]' },
+  { bg: 'bg-[#e6ebff] dark:bg-[#2d4ff9]/15', border: 'border-[#2d4ff9]/40', text: 'text-[#193ef9] dark:text-[#8aa2ff]' },
+  { bg: 'bg-[#e2fbe9] dark:bg-[#36d972]/15', border: 'border-[#36d972]/45', text: 'text-[#006023] dark:text-[#6ee79a]' },
+  { bg: 'bg-[#fff0e0] dark:bg-[#ff942e]/15', border: 'border-[#ff942e]/45', text: 'text-[#9e4c00] dark:text-[#ffb46e]' },
+  { bg: 'bg-[#efe8ff] dark:bg-[#9747ff]/15', border: 'border-[#9747ff]/40', text: 'text-[#5b1db8] dark:text-[#c49bff]' },
+] as const
 
 function formatYear(dateStr?: string | null): string {
   if (!dateStr) return ''
@@ -97,6 +89,22 @@ function getContactEmail(profile?: UserProfile): string | undefined {
   return undefined
 }
 
+function getProjectImageUrl(project: ProjectDoc): string | undefined {
+  if (!project.image?.length) return undefined
+  const first = project.image[0]
+  if (typeof first === 'object' && first !== null && 'url' in first) {
+    return first.url ?? undefined
+  }
+  return undefined
+}
+
+function getProjectStack(project: ProjectDoc): string[] {
+  if (!project.skills?.length) return []
+  return project.skills
+    .map((skill) => (typeof skill === 'object' && skill !== null ? skill.name : null))
+    .filter((name): name is string => Boolean(name))
+}
+
 interface HomeProps {
   className?: string
   profile?: UserProfile
@@ -117,210 +125,353 @@ export function Home({
   certifications = [],
   skills = [],
 }: HomeProps) {
-  const handle = profile?.identifier || 'portfolio'
-  const initials = getInitials(profile?.fullName, handle)
-  const headerTagline = profile?.tagline || profile?.progressiveText || ''
-  const availability = profile?.availability || ''
-  const { theme: colorMode, setTheme: setColorMode, resolvedTheme } = useTheme()
-  const [view, setView] = useState<View>('overview')
-  const [theme, setTheme] = useState<Theme>('cyan')
-  const [scanlines, setScanlines] = useState(true)
-  const [sound, setSound] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  const { theme: colorMode, setTheme: setColorMode } = useTheme()
   const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
-  const [history, setHistory] = useState<string[]>([
-    'system initialized',
-    'session restored — welcome back',
-  ])
-  const [command, setCommand] = useState('')
-  const commandRef = useRef<HTMLInputElement>(null)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        setPaletteOpen((open) => !open)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  const rootRef = useRef<HTMLDivElement>(null)
+  const marqueeTweenRef = useRef<gsap.core.Tween | null>(null)
 
-  const playClick = () => {
-    if (!sound) return
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(800, ctx.currentTime)
-      gain.gain.setValueAtTime(0.02, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.05)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start()
-      osc.stop(ctx.currentTime + 0.05)
-    } catch (_) {}
-  }
+  const handle = profile?.identifier || 'Portfolio'
+  const displayName = profile?.fullName || handle
+  const initials = getInitials(profile?.fullName, handle)
+  const avatarUrl =
+    profile?.avatar && typeof profile.avatar === 'object' ? (profile.avatar as Media).url : null
+  const contactEmail = getContactEmail(profile)
+  const githubUrl = profile?.github || undefined
+  const linkedinUrl = profile?.linkedin || undefined
+  const twitterUrl = profile?.twitter || undefined
+  const yearsCount = profile?.experienceYearsCount
+  const totalProjects = profile?.projectsCount ?? projects.length
 
-  const runCommand = (raw: string) => {
-    playClick()
-    const input = raw.trim().toLowerCase()
-    setCommand('')
-    if (!input) return
-    const commandMap: Record<string, View> = {
-      'cat bio': 'overview',
-      bio: 'overview',
-      'ls projects': 'projects',
-      projects: 'projects',
-      'cat experience': 'experience',
-      experience: 'experience',
-      skills: 'skills',
-      contact: 'contact',
-    }
-    if (input === 'clear') {
-      setHistory([])
-      return
-    }
-    if (input === 'help') {
-      setHistory((items) => [
-        ...items.slice(-2),
-        '$ help',
-        'commands: cat bio · ls projects · cat experience · skills · contact · theme · light · dark · clear',
-      ])
-      return
-    }
-    if (input === 'light' || input === 'dark' || input === 'system') {
-      setColorMode(input)
-      setPaletteOpen(false)
-      setHistory((items) => [...items.slice(-2), `$ ${input}`, `color mode set to ${input}`])
-      return
-    }
-    if (input === 'mode') {
-      const nextMode = resolvedTheme === 'dark' ? 'light' : 'dark'
-      setColorMode(nextMode)
-      setPaletteOpen(false)
-      setHistory((items) => [...items.slice(-2), `$ mode`, `color mode set to ${nextMode}`])
-      return
-    }
-    if (input === 'theme') {
-      const order: Theme[] = ['cyan', 'matrix', 'amber', 'monokai', 'slate']
-      const next = order[(order.indexOf(theme) + 1) % order.length] ?? 'cyan'
-      setTheme(next)
-      setHistory((items) => [...items.slice(-2), `$ theme`, `theme changed to ${next}`])
-      return
-    }
-    const nextView = commandMap[input]
-    if (nextView) {
-      setView(nextView)
-      setPaletteOpen(false)
-      setHistory((items) => [...items.slice(-2), `$ ${input}`, `opened ${nextView}`])
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return
-    }
-    setHistory((items) => [
-      ...items.slice(-2),
-      `$ ${input}`,
-      `command not found: ${input}. try 'help'`,
-    ])
-  }
+  const nameWords = displayName.trim().split(/\s+/)
+  const lastWord = nameWords.length > 1 ? nameWords.pop() : null
+  const leadingName = nameWords.join(' ')
 
-  const navigate = (next: View) => {
-    playClick()
-    setView(next)
-    setHistory((items) => [
-      ...items.slice(-2),
-      `$ ${navItems.find((item) => item.id === next)?.command}`,
-      `opened ${next}`,
-    ])
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const groupedSkills = useMemo(() => {
+    const map = new Map<string, Skill[]>()
+    for (const skill of skills) {
+      const cat = skill.category?.trim() || 'Core Stack'
+      const list = map.get(cat) ?? []
+      list.push(skill)
+      map.set(cat, list)
+    }
+    return Array.from(map.entries())
+  }, [skills])
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to('[data-gsap="scroll-progress"]', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2,
+          },
+        })
+
+        const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
+        heroTl
+          .from('[data-gsap="hero-badge"]', { y: 16, opacity: 0, duration: 0.6 })
+          .from(
+            '[data-gsap="hero-line"]',
+            { yPercent: 115, opacity: 0, duration: 0.85, stagger: 0.1 },
+            '-=0.35',
+          )
+          .from('[data-gsap="hero-sub"]', { y: 20, opacity: 0, duration: 0.65 }, '-=0.5')
+          .from('[data-gsap="hero-bio"]', { y: 20, opacity: 0, duration: 0.65 }, '-=0.5')
+          .from('[data-gsap="hero-chip"]', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.45')
+          .from('[data-gsap="hero-cta"]', { y: 16, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.4')
+          .from('[data-gsap="hero-media"]', { opacity: 0, scale: 0.97, duration: 0.85 }, '-=0.75')
+          .from('[data-gsap="kpi-card"]', { y: 18, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.45')
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="kpi-number"]').forEach((el) => {
+          const target = Number(el.dataset.target || '0')
+          if (!Number.isFinite(target) || target <= 0) return
+          const suffix = el.dataset.suffix || ''
+          const pad = Number(el.dataset.pad || '0')
+          const counter = { val: 0 }
+          gsap.to(counter, {
+            val: target,
+            duration: 1.4,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 92%',
+              once: true,
+            },
+            onUpdate: () => {
+              const rounded = Math.round(counter.val)
+              const formatted = pad > 0 ? String(rounded).padStart(pad, '0') : String(rounded)
+              el.textContent = `${formatted}${suffix}`
+            },
+          })
+        })
+
+        const marqueeTrack = document.querySelector<HTMLElement>('[data-gsap="marquee-track"]')
+        if (marqueeTrack) {
+          marqueeTweenRef.current = gsap.to(marqueeTrack, {
+            xPercent: -50,
+            duration: 30,
+            repeat: -1,
+            ease: 'none',
+          })
+        }
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="section-head"]').forEach((el) => {
+          gsap.from(el, {
+            y: 28,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="project-card"]').forEach((card, idx) => {
+          gsap.from(card, {
+            y: 36,
+            opacity: 0,
+            duration: 0.75,
+            delay: (idx % 2) * 0.06,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 88%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="project-img"]').forEach((img) => {
+          gsap.fromTo(
+            img,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: img,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            },
+          )
+        })
+
+        const spine = document.querySelector<HTMLElement>('[data-gsap="timeline-spine"]')
+        if (spine) {
+          gsap.fromTo(
+            spine,
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              transformOrigin: 'top center',
+              scrollTrigger: {
+                trigger: '[data-gsap="timeline-list"]',
+                start: 'top 76%',
+                end: 'bottom 72%',
+                scrub: 0.35,
+              },
+            },
+          )
+        }
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="exp-item"]').forEach((item) => {
+          gsap.from(item, {
+            x: -20,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: item,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        const credCards = gsap.utils.toArray<HTMLElement>('[data-gsap="cred-card"]')
+        if (credCards.length > 0) {
+          gsap.from(credCards, {
+            y: 24,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.07,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap="cred-grid"]',
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        }
+
+        const skillGroups = gsap.utils.toArray<HTMLElement>('[data-gsap="skill-group"]')
+        if (skillGroups.length > 0) {
+          gsap.from(skillGroups, {
+            y: 28,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap="skills-grid"]',
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        }
+
+        gsap.from('[data-gsap="contact-panel"]', {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '[data-gsap="contact-panel"]',
+            start: 'top 86%',
+            once: true,
+          },
+        })
+      })
+    },
+    { scope: rootRef, dependencies: [projects.length, experiences.length, skills.length] },
+  )
+
+  const scrollToSection = (id: string) => {
+    setMobileNavOpen(false)
+    const target = document.getElementById(id)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   return (
     <div
-      data-theme={theme}
-      className={cn(
-        'portfolio min-h-screen bg-background text-foreground',
-        scanlines && 'scanlines',
-        className,
-      )}
+      ref={rootRef}
+      className={cn('portfolio relative min-h-screen bg-background text-foreground [overflow-x:clip]', className)}
     >
-      <header className="sticky top-0 z-40 border-b-2 border-border bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 md:px-8">
+      {/* Top GSAP scroll progress bar */}
+      <div
+        data-gsap="scroll-progress"
+        className="fixed left-0 top-0 z-50 h-[2px] w-full origin-left scale-x-0 bg-signal"
+        aria-hidden="true"
+      />
+
+      {/* Brik-style Architectural Gutter Guards & 1px Vertical Structural Rails */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 left-0 z-40 hidden w-[50px] bg-background lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden w-[50px] bg-background lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 left-[50px] z-[41] hidden w-px bg-border lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 right-[50px] z-[41] hidden w-px bg-border lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 left-[15px] z-[41] w-px bg-border lg:hidden"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-y-0 right-[15px] z-[41] w-px bg-border lg:hidden"
+      />
+
+      {/* Brik Sticky 50px Header */}
+      <header className="sticky top-0 z-30 mx-[15px] h-[44px] border-b border-border bg-background/95 backdrop-blur-md lg:mx-0 lg:h-[50px] lg:px-[50px]">
+        <div className="flex h-full items-center justify-between px-4 lg:px-7">
           <button
-            onClick={() => navigate('overview')}
-            className="flex items-center gap-3 text-left focus:outline-none"
-            aria-label="Go to overview"
+            onClick={() => scrollToSection('overview')}
+            className="flex items-center gap-2.5 text-left focus:outline-none"
+            aria-label="Back to top"
           >
-            <span className="grid size-8 place-items-center border-2 border-signal/40 bg-signal/10 font-mono text-sm font-bold text-signal">
+            <span className="grid size-6 place-items-center bg-foreground text-[11px] font-bold tracking-tight text-background">
               {initials}
             </span>
-            <span>
-              <span className="block text-sm font-semibold leading-none">{handle}</span>
-              {headerTagline && (
-                <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
-                  {headerTagline}
-                </span>
-              )}
-            </span>
+            <span className="text-sm font-semibold tracking-tight">{handle}</span>
           </button>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-            {navItems.map((item) => (
-              <Button
-                key={item.id}
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate(item.id)}
-                className={cn(
-                  'font-mono text-xs text-muted-foreground hover:text-foreground',
-                  view === item.id && 'bg-accent text-signal font-semibold',
-                )}
+
+          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary navigation">
+            {SECTIONS.map((section) => (
+              <button
+                key={section.id}
+                onClick={() => scrollToSection(section.id)}
+                className="brik-nav-flip cursor-pointer text-[13px] font-medium text-foreground/85 transition-colors hover:text-signal"
               >
-                {item.label}
-              </Button>
+                {section.label.split('').map((char, idx) => (
+                  <span
+                    key={idx}
+                    className="brik-nav-flip-letter"
+                    style={{ animationDelay: `${idx * 32}ms` }}
+                  >
+                    {char}
+                  </span>
+                ))}
+              </button>
             ))}
           </nav>
+
           <div className="flex items-center gap-2">
             <ThemeSwitcher
-              value={(colorMode as 'light' | 'dark' | 'system') ?? 'dark'}
+              value={(colorMode as 'light' | 'dark' | 'system') ?? 'light'}
               onChange={setColorMode}
             />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPaletteOpen(true)}
-              className="hidden border-border bg-surface font-mono text-xs text-muted-foreground sm:flex"
-            >
-              <Command className="size-3.5 mr-1" /> Command{' '}
-              <kbd className="ml-1 text-[10px] bg-accent px-1 rounded">⌘K</kbd>
-            </Button>
-            <Sheet>
+            {contactEmail && (
+              <Button
+                asChild
+                size="sm"
+                className="group hidden h-8 rounded-[3px] bg-signal px-3.5 text-xs font-medium text-signal-foreground hover:bg-signal/90 sm:inline-flex"
+              >
+                <a href={`mailto:${contactEmail}`}>
+                  Let&apos;s talk <ArrowUpRight className="brik-send-arrow ml-1 size-3.5" />
+                </a>
+              </Button>
+            )}
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <SheetTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="icon"
-                  className="md:hidden"
+                  className="size-8 md:hidden"
                   aria-label="Open navigation"
                 >
-                  <Menu />
+                  <Menu className="size-4" />
                 </Button>
               </SheetTrigger>
               <SheetContent className="border-border bg-background">
                 <SheetHeader>
-                  <SheetTitle className="font-mono">navigation.sh</SheetTitle>
-                  <SheetDescription>Jump to a portfolio view.</SheetDescription>
+                  <SheetTitle>{displayName}</SheetTitle>
+                  <SheetDescription>Portfolio navigation</SheetDescription>
                 </SheetHeader>
-                <div className="mt-8 grid gap-2">
-                  {navItems.map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={view === item.id ? 'secondary' : 'ghost'}
-                      className="justify-start font-mono"
-                      onClick={() => navigate(item.id)}
+                <div className="mt-8 grid gap-1 border-t border-border pt-4">
+                  {SECTIONS.map((section) => (
+                    <button
+                      key={section.id}
+                      onClick={() => scrollToSection(section.id)}
+                      className="flex items-center justify-between border-b border-border py-3 text-left text-sm font-medium hover:text-signal"
                     >
-                      <ChevronRight className="mr-2 size-4" />
-                      {item.label}
-                    </Button>
+                      <span>{section.label}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </button>
                   ))}
                 </div>
               </SheetContent>
@@ -329,693 +480,657 @@ export function Home({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-10">
-        <div className="terminal-shell overflow-hidden border-2 border-border bg-surface shadow-2xl">
-          <TerminalChrome
-            theme={theme}
-            setTheme={setTheme}
-            scanlines={scanlines}
-            setScanlines={setScanlines}
-            sound={sound}
-            setSound={setSound}
-          />
-          <div className="grid min-h-[720px] lg:grid-cols-[232px_1fr]">
-            <aside className="hidden border-r-2 border-border bg-panel/50 p-4 lg:block">
-              <p className="mb-3 px-2 font-mono text-[10px] uppercase text-muted-foreground">
-                Explorer
-              </p>
-              <div className="space-y-1">
-                {navItems.map((item, index) => (
-                  <button
-                    key={item.id}
-                    onClick={() => navigate(item.id)}
-                    className={cn(
-                      'group flex w-full items-center gap-3 border-l-2 border-transparent px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                      view === item.id && 'border-signal bg-accent text-foreground font-medium',
-                    )}
-                  >
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      0{index + 1}
-                    </span>
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </aside>
-            <section className="min-w-0">
-              <div className="flex h-11 items-center gap-2 overflow-x-auto border-b-2 border-border bg-panel px-4 font-mono text-[11px] text-muted-foreground">
-                <span className="text-signal">user@{handle}</span>
-                <span>:</span>
-                <span>~/{view === 'overview' ? '' : view}</span>
-                <span className="text-signal">$</span>
-                <span>{navItems.find((item) => item.id === view)?.command}</span>
-              </div>
-              <div className="view-stage p-5 sm:p-8 lg:p-10" key={view}>
-                {view === 'overview' && (
-                  <Overview
-                    onNavigate={navigate}
-                    profile={profile}
-                    projectsCount={projects.length}
-                  />
-                )}
-                {view === 'projects' && (
-                  <Projects projects={projects} onSelect={setSelectedProject} />
-                )}
-                {view === 'experience' && (
-                  <Experience
-                    experiences={experiences}
-                    educations={educations}
-                    certifications={certifications}
-                  />
-                )}
-                {view === 'skills' && <Skills skills={skills} />}
-                {view === 'contact' && <Contact profile={profile} />}
-              </div>
-            </section>
-          </div>
-          <CommandBar
-            handle={handle}
-            history={history}
-            command={command}
-            setCommand={setCommand}
-            runCommand={runCommand}
-            inputRef={commandRef}
-          />
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-border bg-panel px-4 py-2 font-mono text-[10px] text-muted-foreground">
-            <div className="flex items-center gap-4">
-              {availability && (
-                <span className="flex items-center gap-1.5 text-success font-medium uppercase">
-                  <span className="size-1.5 rounded-full bg-success pulse-dot" /> {availability}
+      {/* Main Content Framed Inside the 50px (15px mobile) Architectural Rails */}
+      <main className="mx-[15px] lg:mx-[50px]">
+        {/* HERO SECTION */}
+        <section id="overview" className="border-b border-border">
+          <div className="grid lg:grid-cols-[1.25fr_.75fr]">
+            <div className="px-5 py-12 sm:px-8 md:py-20 lg:border-r lg:border-border lg:px-12">
+              {profile?.availability && (
+                <div
+                  data-gsap="hero-badge"
+                  className="mb-8 inline-flex items-center gap-2.5 border border-border bg-card px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-foreground"
+                >
+                  <span className="size-2 rounded-full bg-success pulse-dot" />
+                  <span>{profile.availability}</span>
+                  {profile.location && (
+                    <>
+                      <span className="text-border">/</span>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <MapPin className="size-3" /> {profile.location}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem] lg:leading-[1.02]">
+                <span className="hero-mask block">
+                  <span data-gsap="hero-line" className="block">
+                    {leadingName}
+                  </span>
                 </span>
-              )}
-              <span>BRANCH: main</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <span>UTF-8</span>
-              <span>LATENCY: 18ms</span>
-              <span>UTC+1</span>
-            </div>
-          </footer>
-        </div>
-      </main>
-
-      <CommandPalette
-        open={paletteOpen}
-        setOpen={setPaletteOpen}
-        runCommand={runCommand}
-      />
-      <ProjectDialog
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
-    </div>
-  )
-}
-
-function TerminalChrome({
-  theme,
-  setTheme,
-  scanlines,
-  setScanlines,
-  sound,
-  setSound,
-}: {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-  scanlines: boolean
-  setScanlines: (value: boolean) => void
-  sound: boolean
-  setSound: (value: boolean) => void
-}) {
-  const [showThemes, setShowThemes] = useState(false)
-  return (
-    <div className="relative flex h-12 items-center justify-between border-b-2 border-border bg-panel px-4">
-      <div className="flex gap-2" aria-label="Window controls">
-        <span className="size-2.5 rounded-full bg-window-red" />
-        <span className="size-2.5 rounded-full bg-window-yellow" />
-        <span className="size-2.5 rounded-full bg-window-green" />
-      </div>
-      <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2 font-mono text-[10px] text-muted-foreground">
-        <Terminal className="size-3" /> portfolio — zsh
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          onClick={() => setShowThemes(!showThemes)}
-          aria-label="Choose color theme"
-        >
-          <Palette className="size-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          onClick={() => setSound(!sound)}
-          aria-label={sound ? 'Mute interface sounds' : 'Enable interface sounds'}
-        >
-          {sound ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
-        </Button>
-      </div>
-      {showThemes && (
-        <div className="absolute right-3 top-10 z-30 w-52 border-2 border-border bg-popover p-2 shadow-2xl">
-          {themes.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                setTheme(item.id)
-                setShowThemes(false)
-              }}
-              className="flex w-full items-center gap-3 px-3 py-2 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <span className={cn('size-2.5 rounded-full', item.color)} />
-              {item.label}
-              {theme === item.id && <Check className="ml-auto size-3 text-signal" />}
-            </button>
-          ))}
-          <div className="mt-2 flex items-center justify-between border-t-2 border-border px-3 pt-3 text-xs text-muted-foreground">
-            <span>Scanlines</span>
-            <Switch checked={scanlines} onCheckedChange={setScanlines} />
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Overview({
-  onNavigate,
-  profile,
-  projectsCount,
-}: {
-  onNavigate: (view: View) => void
-  profile?: UserProfile
-  projectsCount: number
-}) {
-  const avatarUrl =
-    profile?.avatar && typeof profile.avatar === 'object' ? (profile.avatar as Media).url : null
-  const githubUrl = profile?.github || undefined
-  const linkedinUrl = profile?.linkedin || undefined
-  const email = getContactEmail(profile)
-  const displayName = profile?.fullName || profile?.identifier || 'Portfolio'
-  const nameWords = displayName.trim().split(/\s+/)
-  const lastWord = nameWords.length > 1 ? nameWords.pop() : null
-  const leadingName = nameWords.join(' ')
-  const yearsCount = profile?.experienceYearsCount
-  const totalProjects = profile?.projectsCount ?? projectsCount
-
-  return (
-    <div className="mx-auto max-w-5xl">
-      <div className="mb-8 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-        <span className="text-signal">01</span>
-        <span>/</span>
-        <span>SYSTEM OVERVIEW</span>
-        <span className="h-0.5 flex-1 bg-border" />
-      </div>
-      <div className="grid items-start gap-10 xl:grid-cols-[1fr_300px]">
-        <div>
-          <p className="mb-4 font-mono text-xs text-signal">&gt; whoami</p>
-          <h1 className="max-w-3xl text-4xl font-bold leading-[1.03] sm:text-6xl lg:text-7xl">
-            {leadingName}
-            {lastWord && (
-              <>
-                <br />
-                <span className="text-muted-foreground">{lastWord}.</span>
-              </>
-            )}
-          </h1>
-          {profile?.progressiveText && (
-            <p className="mt-5 font-mono text-sm text-signal">
-              <span className="typing-line">{profile.progressiveText}</span>
-            </p>
-          )}
-          {profile?.description && (
-            <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-              {profile.description}
-            </p>
-          )}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button
-              onClick={() => onNavigate('projects')}
-              className="h-11 rounded-none bg-signal px-5 font-mono text-xs text-signal-foreground hover:bg-signal/90 font-semibold"
-            >
-              Explore work <ArrowDownRight className="ml-1 size-4" />
-            </Button>
-            {email && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-11 rounded-none border-2 border-border bg-transparent px-5 font-mono text-xs hover:bg-accent"
-              >
-                <a href={`mailto:${email}`}>
-                  Start a conversation <Mail className="ml-1 size-4" />
-                </a>
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="border-2 border-border bg-panel p-5">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] text-muted-foreground">PROFILE.JSON</span>
-            <Circle className="size-2 fill-success text-success" />
-          </div>
-          {avatarUrl && (
-            <div className="mt-4 overflow-hidden border-2 border-border aspect-square w-24 mx-auto sm:w-32">
-              <img
-                src={avatarUrl}
-                alt={`${displayName} avatar`}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          )}
-          <pre className="mt-5 whitespace-pre-wrap font-mono text-xs leading-7 text-muted-foreground">
-            <span className="text-signal">{'{'}</span>
-            {profile?.location && (
-              <>
-                {`\n  `}
-                <span className="text-code-key">&quot;location&quot;</span>:{' '}
-                <span className="text-code-string">&quot;{profile.location}&quot;</span>,
-              </>
-            )}
-            {yearsCount != null && (
-              <>
-                {`\n  `}
-                <span className="text-code-key">&quot;experience&quot;</span>:{' '}
-                <span className="text-code-number">&quot;{yearsCount}+ years&quot;</span>,
-              </>
-            )}
-            {`\n  `}
-            <span className="text-code-key">&quot;projects&quot;</span>:{' '}
-            <span className="text-code-number">{totalProjects}</span>
-            {profile?.availability && (
-              <>
-                ,{`\n  `}
-                <span className="text-code-key">&quot;status&quot;</span>:{' '}
-                <span className="text-code-string">&quot;{profile.availability}&quot;</span>
-              </>
-            )}
-            {`\n`}
-            <span className="text-signal">{'}'}</span>
-          </pre>
-          {(githubUrl || linkedinUrl || email) && (
-            <div className="mt-5 flex justify-center gap-2 border-t-2 border-border pt-4">
-              {githubUrl && (
-                <Button
-                  asChild
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-signal"
-                >
-                  <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
-                    <Github className="size-4" />
-                  </a>
-                </Button>
-              )}
-              {linkedinUrl && (
-                <Button
-                  asChild
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-signal"
-                >
-                  <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                    <Linkedin className="size-4" />
-                  </a>
-                </Button>
-              )}
-              {email && (
-                <Button
-                  asChild
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-signal"
-                >
-                  <a href={`mailto:${email}`} aria-label="Email">
-                    <Mail className="size-4" />
-                  </a>
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="mt-14 grid border-y-2 border-border sm:grid-cols-3">
-        {[
-          [yearsCount != null ? `${String(yearsCount).padStart(2, '0')}+` : '00', 'Years shipping'],
-          [String(totalProjects), 'Projects completed'],
-          ['∞', 'Curiosity index'],
-        ].map(([value, label], index) => (
-          <div
-            key={label}
-            className={cn(
-              'py-6 sm:px-7',
-              index > 0 && 'border-t-2 border-border sm:border-l-2 sm:border-t-0',
-            )}
-          >
-            <p className="font-mono text-3xl font-semibold text-signal">{value}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{label}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function SectionHead({
-  index,
-  title,
-  subtitle,
-}: {
-  index: string
-  title: string
-  subtitle: string
-}) {
-  return (
-    <div className="mb-9">
-      <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-        <span className="text-signal">{index}</span>
-        <span>/</span>
-        <span>{title.toUpperCase()}</span>
-        <span className="h-0.5 flex-1 bg-border" />
-      </div>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">{subtitle}</p>
-    </div>
-  )
-}
-
-function getProjectImageUrl(project: ProjectDoc): string | undefined {
-  if (!project.image?.length) return undefined
-  const first = project.image[0]
-  if (typeof first === 'object' && first !== null && 'url' in first) {
-    return first.url ?? undefined
-  }
-  return undefined
-}
-
-function getProjectStack(project: ProjectDoc): string[] {
-  if (!project.skills?.length) return []
-  return project.skills
-    .map((skill) => (typeof skill === 'object' && skill !== null ? skill.name : null))
-    .filter((name): name is string => Boolean(name))
-}
-
-function Projects({
-  projects,
-  onSelect,
-}: {
-  projects: ProjectDoc[]
-  onSelect: (project: ProjectDoc) => void
-}) {
-  return (
-    <div className="mx-auto max-w-5xl">
-      <SectionHead
-        index="02"
-        title="Selected projects"
-        subtitle="Production systems, useful tools, and purposeful experiments."
-      />
-      {projects.length === 0 ? (
-        <div className="border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
-          No projects found in database.
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {projects.map((project, index) => {
-            const imageUrl = getProjectImageUrl(project)
-            const stack = getProjectStack(project)
-            const year = formatYear(project.startDate)
-            const kicker = [project.status, year].filter(Boolean).join(' · ')
-            const featured = index === 0 && Boolean(imageUrl)
-
-            return (
-              <article
-                key={project.id}
-                className={cn(
-                  'project-card group relative overflow-hidden border-2 border-border bg-panel',
-                  featured && 'md:col-span-2 md:grid md:grid-cols-[1.1fr_.9fr]',
+                {lastWord && (
+                  <span className="hero-mask block">
+                    <span data-gsap="hero-line" className="block text-signal">
+                      {lastWord}
+                    </span>
+                  </span>
                 )}
-              >
-                {imageUrl && (
-                  <div className="relative aspect-[16/9] overflow-hidden border-b-2 border-border md:aspect-auto md:border-b-0 md:border-r-2">
-                    <img
-                      src={imageUrl}
-                      alt={`${project.title} preview`}
-                      className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.025]"
-                    />
-                    <div className="absolute inset-0 bg-image-shade" />
+              </h1>
+
+              {profile?.progressiveText && (
+                <p
+                  data-gsap="hero-sub"
+                  className="mt-6 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground sm:text-sm"
+                >
+                  {profile.progressiveText}
+                </p>
+              )}
+
+              {profile?.description && (
+                <p
+                  data-gsap="hero-bio"
+                  className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+                >
+                  {profile.description}
+                </p>
+              )}
+
+              {/* Brik Color-Coded Wave Chips */}
+              {profile?.titles && profile.titles.length > 0 && (
+                <div className="mt-8 flex flex-wrap gap-2">
+                  {profile.titles.map((t, i) => {
+                    if (!t.text) return null
+                    const palette = CHIP_PALETTES[i % CHIP_PALETTES.length]
+                    return (
+                      <span
+                        key={t.id || i}
+                        data-gsap="hero-chip"
+                        className={cn(
+                          'brik-hero-chip inline-flex items-center rounded-[3px] border px-3 py-1.5 text-xs font-medium',
+                          palette.bg,
+                          palette.border,
+                          palette.text,
+                        )}
+                      >
+                        {t.text.split('').map((ch, idx) => (
+                          <span
+                            key={idx}
+                            className="brik-chip-letter"
+                            style={{ animationDelay: `${idx * 25}ms` }}
+                          >
+                            {ch}
+                          </span>
+                        ))}
+                      </span>
+                    )
+                  })}
+                </div>
+              )}
+
+              <div className="mt-10 flex flex-wrap items-center gap-3">
+                <Button
+                  data-gsap="hero-cta"
+                  onClick={() => scrollToSection('projects')}
+                  className="group h-11 rounded-[3px] bg-foreground px-6 text-xs font-medium uppercase tracking-wider text-background hover:bg-foreground/90"
+                >
+                  View Selected Work
+                  <ArrowUpRight className="brik-send-arrow ml-2 size-4" />
+                </Button>
+                {contactEmail && (
+                  <Button
+                    data-gsap="hero-cta"
+                    asChild
+                    variant="outline"
+                    className="h-11 rounded-[3px] border-border bg-card px-6 text-xs font-medium uppercase tracking-wider hover:bg-accent"
+                  >
+                    <a href={`mailto:${contactEmail}`}>
+                      <Mail className="mr-2 size-3.5" /> Contact
+                    </a>
+                  </Button>
+                )}
+                <div data-gsap="hero-cta" className="flex items-center gap-1 pl-1">
+                  {githubUrl && (
+                    <Button asChild size="icon" variant="ghost" className="size-9 rounded-[3px]">
+                      <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
+                        <Github className="size-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {linkedinUrl && (
+                    <Button asChild size="icon" variant="ghost" className="size-9 rounded-[3px]">
+                      <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                        <Linkedin className="size-4" />
+                      </a>
+                    </Button>
+                  )}
+                  {twitterUrl && (
+                    <Button asChild size="icon" variant="ghost" className="size-9 rounded-[3px]">
+                      <a href={twitterUrl} target="_blank" rel="noreferrer" aria-label="Twitter">
+                        <Twitter className="size-4" />
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Architectural Portrait / Identity Column */}
+            <div
+              data-gsap="hero-media"
+              className="flex flex-col justify-between border-t border-border bg-card p-6 sm:p-8 lg:border-t-0"
+            >
+              <div className="flex items-center justify-between border-b border-border pb-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                <span>Profile</span>
+                <span>{handle}</span>
+              </div>
+
+              <div className="my-8">
+                {avatarUrl ? (
+                  <div className="aspect-[4/4.2] w-full overflow-hidden border border-border bg-muted">
+                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                   </div>
-                )}
-                <div className="flex min-h-[260px] flex-col p-6">
-                  <div className="flex items-start justify-between gap-4">
+                ) : (
+                  <div className="grid aspect-[4/3.6] w-full place-items-center border border-border bg-panel p-8 text-center">
                     <div>
-                      {kicker && (
-                        <p className="font-mono text-[10px] uppercase text-signal font-semibold">
-                          {kicker}
+                      <span className="mx-auto grid size-20 place-items-center bg-signal text-2xl font-bold text-signal-foreground">
+                        {initials}
+                      </span>
+                      <p className="mt-5 text-base font-semibold">{displayName}</p>
+                      {profile?.location && (
+                        <p className="mt-1 font-mono text-xs text-muted-foreground">
+                          {profile.location}
                         </p>
                       )}
-                      <h2 className="mt-2 text-2xl font-bold">{project.title}</h2>
                     </div>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
                   </div>
-                  {project.description && (
-                    <p className="mt-5 text-sm leading-6 text-muted-foreground font-sans">
-                      {project.description}
-                    </p>
-                  )}
-                  {stack.length > 0 && (
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      {stack.map((tech) => (
+                )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border pt-4 font-mono text-[11px] text-muted-foreground">
+                <span>{projects.length} Case Studies</span>
+                <span>{experiences.length} Roles</span>
+                <span>{skills.length} Skills</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Column Hairline-Divided KPI Strip */}
+          <div className="grid border-t border-border sm:grid-cols-3">
+            <div
+              data-gsap="kpi-card"
+              className="border-b border-border bg-card px-6 py-7 sm:border-b-0 sm:border-r sm:px-8"
+            >
+              <p
+                data-gsap="kpi-number"
+                data-target={yearsCount ?? 0}
+                data-suffix="+"
+                data-pad="2"
+                className="text-4xl font-semibold tracking-tight text-signal"
+              >
+                {yearsCount != null ? `${String(yearsCount).padStart(2, '0')}+` : '00'}
+              </p>
+              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                Years shipping software
+              </p>
+            </div>
+            <div
+              data-gsap="kpi-card"
+              className="border-b border-border bg-card px-6 py-7 sm:border-b-0 sm:border-r sm:px-8"
+            >
+              <p
+                data-gsap="kpi-number"
+                data-target={totalProjects}
+                data-suffix="+"
+                className="text-4xl font-semibold tracking-tight text-foreground"
+              >
+                {totalProjects}+
+              </p>
+              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                Projects delivered
+              </p>
+            </div>
+            <div data-gsap="kpi-card" className="bg-card px-6 py-7 sm:px-8">
+              <p
+                data-gsap="kpi-number"
+                data-target={skills.length}
+                className="text-4xl font-semibold tracking-tight text-foreground"
+              >
+                {skills.length}
+              </p>
+              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                Technologies mastered
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* KINETIC SKILL MARQUEE */}
+        {skills.length > 0 && (
+          <div
+            className="border-b border-border bg-panel py-4"
+            onMouseEnter={() => marqueeTweenRef.current?.timeScale(0.25)}
+            onMouseLeave={() => marqueeTweenRef.current?.timeScale(1)}
+          >
+            <div className="overflow-hidden">
+              <div data-gsap="marquee-track" className="flex w-max items-center gap-7">
+                {[...skills, ...skills].map((skill, idx) => {
+                  const dotColors = ['#2d4ff9', '#f955b2', '#36d972', '#ff942e', '#9747ff']
+                  return (
+                    <span
+                      key={`${skill.id}-${idx}`}
+                      className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-foreground/85"
+                    >
+                      <span
+                        className="size-1.5 rounded-full"
+                        style={{ backgroundColor: dotColors[idx % dotColors.length] }}
+                      />
+                      <span className="whitespace-nowrap">{skill.name}</span>
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SELECTED WORK */}
+        <section id="projects" className="border-b border-border">
+          <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+            <SectionHeader
+              index="01"
+              eyebrow="Selected Work"
+              title="Products & Engineering Case Studies"
+              description="Systems crafted for reliability, clarity, and measurable impact."
+            />
+          </div>
+
+          {projects.length === 0 ? (
+            <EmptyState message="No projects published in the database yet." />
+          ) : (
+            <div className="grid gap-px bg-border md:grid-cols-2">
+              {projects.map((project, index) => {
+                const imageUrl = getProjectImageUrl(project)
+                const stack = getProjectStack(project)
+                const year = formatYear(project.startDate)
+                const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
+                const featured = index === 0 && Boolean(imageUrl)
+
+                return (
+                  <article
+                    key={project.id}
+                    data-gsap="project-card"
+                    className={cn(
+                      'project-card group flex flex-col bg-background',
+                      featured && 'md:col-span-2 md:grid md:grid-cols-[1.15fr_.85fr]',
+                    )}
+                  >
+                    {imageUrl && (
+                      <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted md:aspect-auto md:border-b-0 md:border-r">
+                        <img
+                          data-gsap="project-img"
+                          src={imageUrl}
+                          alt={project.title}
+                          className="h-[112%] w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                        />
+                        <div className="bg-image-shade absolute inset-0" />
+                      </div>
+                    )}
+
+                    <div className="flex flex-1 flex-col p-6 sm:p-8 lg:p-10">
+                      <div className="flex items-center justify-between gap-3">
                         <span
-                          key={tech}
-                          className="border-2 border-border bg-background px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                          className={cn(
+                            'inline-flex items-center rounded-[3px] border px-2.5 py-0.5 font-mono text-[11px] uppercase',
+                            palette.bg,
+                            palette.border,
+                            palette.text,
+                          )}
                         >
-                          {tech}
+                          {project.status || 'Project'}
+                          {year && ` · ${year}`}
+                        </span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-5 text-2xl font-semibold tracking-tight">
+                        {project.title}
+                      </h3>
+
+                      {project.description && (
+                        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                          {project.description}
+                        </p>
+                      )}
+
+                      {stack.length > 0 && (
+                        <div className="mt-6 flex flex-wrap gap-1.5">
+                          {stack.map((tech) => (
+                            <span
+                              key={tech}
+                              className="border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-auto flex items-center gap-2 pt-8">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedProject(project)}
+                          className="rounded-[3px] border-border bg-card px-4 text-xs font-medium hover:bg-foreground hover:text-background"
+                        >
+                          Case Study <ChevronRight className="ml-1 size-3.5" />
+                        </Button>
+                        {project.githubUrl && (
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 rounded-[3px]"
+                          >
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`${project.title} source`}
+                            >
+                              <Github className="size-4" />
+                            </a>
+                          </Button>
+                        )}
+                        {project.liveUrl && (
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 rounded-[3px]"
+                          >
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`${project.title} live`}
+                            >
+                              <ArrowUpRight className="size-4" />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* JOURNEY / EXPERIENCE & CREDENTIALS */}
+        <section id="experience" className="border-b border-border">
+          <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+            <SectionHeader
+              index="02"
+              eyebrow="Journey"
+              title="Experience & Academic Background"
+              description="Roles, shipped platforms, and continuous learning."
+            />
+          </div>
+
+          <div className="px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+            {experiences.length === 0 ? (
+              <EmptyState message="No experience entries in the database yet." />
+            ) : (
+              <div data-gsap="timeline-list" className="relative pl-7 sm:pl-10">
+                <div
+                  data-gsap="timeline-spine"
+                  className="absolute bottom-2 left-[7px] top-2 w-px bg-signal sm:left-[11px]"
+                  aria-hidden="true"
+                />
+                <div className="space-y-8">
+                  {experiences.map((exp) => {
+                    const period = `${formatYear(exp.startDate)} — ${exp.endDate ? formatYear(exp.endDate) : 'Present'}`
+                    const meta = [exp.location, exp.presence, exp.type]
+                      .filter(Boolean)
+                      .join(' · ')
+                    const details = (exp.description || [])
+                      .map((d) => d.text)
+                      .filter((t): t is string => Boolean(t))
+
+                    return (
+                      <article
+                        key={exp.id}
+                        data-gsap="exp-item"
+                        className="relative border border-border bg-card p-6 sm:p-8"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[25px] top-8 size-2.5 bg-signal sm:-left-[33px]"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="bg-[#e6ebff] px-2.5 py-1 font-mono text-[11px] font-medium text-[#193ef9] dark:bg-[#2d4ff9]/20 dark:text-[#8aa2ff]">
+                            {period}
+                          </span>
+                          {meta && (
+                            <span className="font-mono text-[11px] uppercase text-muted-foreground">
+                              {meta}
+                            </span>
+                          )}
+                        </div>
+                        {exp.title && (
+                          <h3 className="mt-4 text-xl font-semibold tracking-tight">{exp.title}</h3>
+                        )}
+                        {exp.company && (
+                          <p className="mt-1 text-sm font-medium text-signal">{exp.company}</p>
+                        )}
+                        {details.length > 0 && (
+                          <ul className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                            {details.map((line, i) => (
+                              <li key={i} className="flex gap-2.5">
+                                <span className="mt-2 size-1 shrink-0 bg-signal" />
+                                <span>{line}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </article>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {(educations.length > 0 || certifications.length > 0) && (
+            <div
+              data-gsap="cred-grid"
+              className="grid gap-px border-t border-border bg-border md:grid-cols-2"
+            >
+              {educations.map((edu) => {
+                const period = `${formatYear(edu.startDate)} — ${edu.endDate ? formatYear(edu.endDate) : 'Present'}`
+                return (
+                  <div
+                    key={`edu-${edu.id}`}
+                    data-gsap="cred-card"
+                    className="bg-card p-6 sm:p-8"
+                  >
+                    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-signal">
+                      <GraduationCap className="size-4" />
+                      <span>Education</span>
+                    </div>
+                    <h4 className="mt-3 text-base font-semibold">{edu.title}</h4>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {[edu.institution, edu.location, period].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                )
+              })}
+              {certifications.map((cert) => (
+                <div
+                  key={`cert-${cert.id}`}
+                  data-gsap="cred-card"
+                  className="bg-card p-6 sm:p-8"
+                >
+                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
+                    <Award className="size-4" />
+                    <span>Certification</span>
+                  </div>
+                  <h4 className="mt-3 text-base font-semibold">{cert.title}</h4>
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {[cert.issuer, formatYear(cert.issued)].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* CAPABILITIES / SKILLS */}
+        <section id="skills" className="border-b border-border">
+          <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+            <SectionHeader
+              index="03"
+              eyebrow="Capabilities"
+              title="Technical Stack & Craft"
+              description="Technologies and tools used across architecture, frontend, backend, and cloud."
+            />
+          </div>
+
+          {groupedSkills.length === 0 ? (
+            <EmptyState message="No skills added to the database yet." />
+          ) : (
+            <div
+              data-gsap="skills-grid"
+              className="grid gap-px bg-border md:grid-cols-2"
+            >
+              {groupedSkills.map(([category, items], index) => {
+                const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
+                return (
+                  <div
+                    key={category}
+                    data-gsap="skill-group"
+                    className={cn(
+                      'bg-card p-6 sm:p-8',
+                      groupedSkills.length % 2 === 1 &&
+                        index === groupedSkills.length - 1 &&
+                        'md:col-span-2',
+                    )}
+                  >
+                    <div className="mb-5 flex items-center justify-between">
+                      <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                        {category}
+                      </h3>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {String(items.length).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {items.map((skill) => (
+                        <span
+                          key={skill.id}
+                          className={cn(
+                            'brik-hero-chip inline-flex items-center rounded-[3px] border px-3 py-1.5 text-xs font-medium',
+                            palette.bg,
+                            palette.border,
+                            palette.text,
+                          )}
+                        >
+                          {skill.name?.split('').map((ch, idx) => (
+                            <span
+                              key={idx}
+                              className="brik-chip-letter"
+                              style={{ animationDelay: `${idx * 20}ms` }}
+                            >
+                              {ch}
+                            </span>
+                          ))}
                         </span>
                       ))}
                     </div>
-                  )}
-                  <div className="mt-auto flex items-center gap-2 pt-7">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="rounded-none font-mono text-[11px]"
-                      onClick={() => onSelect(project)}
-                    >
-                      Inspect <ChevronRight className="ml-1 size-3.5" />
-                    </Button>
-                    {project.githubUrl && (
-                      <Button asChild variant="ghost" size="icon">
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`${project.title} on GitHub`}
-                        >
-                          <Github className="size-4" />
-                        </a>
-                      </Button>
-                    )}
-                    {project.liveUrl && (
-                      <Button asChild variant="ghost" size="icon">
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Visit ${project.title}`}
-                        >
-                          <ArrowUpRight className="size-4" />
-                        </a>
-                      </Button>
-                    )}
                   </div>
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Experience({
-  experiences,
-  educations,
-  certifications,
-}: {
-  experiences: ExperienceDoc[]
-  educations: EducationDoc[]
-  certifications: Certification[]
-}) {
-  const hasCredentials = educations.length > 0 || certifications.length > 0
-
-  return (
-    <div className="mx-auto max-w-4xl">
-      <SectionHead
-        index="03"
-        title="Career log"
-        subtitle="A record of shipped systems, expanding responsibilities, and continued learning."
-      />
-      <div className="mb-8 border-2 border-border bg-panel p-4 font-mono text-xs text-muted-foreground">
-        <span className="text-signal">$</span> git log --graph --all --decorate
-      </div>
-      {experiences.length === 0 ? (
-        <div className="mb-8 border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
-          No experience entries found in database.
-        </div>
-      ) : (
-        <div>
-          {experiences.map((item, index) => {
-            const hash = String(item.id).padStart(7, '0')
-            const date = `${formatYear(item.startDate)} — ${item.endDate ? formatYear(item.endDate) : 'PRESENT'}`
-            const location = [item.location, item.presence].filter(Boolean).join(' · ')
-            const details = (item.description || [])
-              .map((d) => d.text)
-              .filter((text): text is string => Boolean(text))
-
-            return (
-              <article key={item.id} className="grid grid-cols-[24px_1fr] gap-4">
-                <div className="relative flex justify-center">
-                  <span className="relative z-10 mt-2 size-2.5 rounded-full border-2 border-signal bg-background" />
-                  {index < experiences.length - 1 && (
-                    <span className="absolute bottom-0 top-4 w-0.5 bg-border" />
-                  )}
-                </div>
-                <div className="pb-10">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                    <span className="bg-signal/15 px-2 py-1 text-signal font-semibold">
-                      {hash}
-                    </span>
-                    <span className="text-muted-foreground">{date}</span>
-                    {location && <span className="text-muted-foreground">· {location}</span>}
-                  </div>
-                  {item.title && <h2 className="mt-4 text-xl font-bold">{item.title}</h2>}
-                  {item.company && (
-                    <p className="mt-1 text-sm text-signal font-mono">@ {item.company}</p>
-                  )}
-                  {details.length > 0 && (
-                    <div className="mt-4 max-w-2xl space-y-2 text-sm leading-7 text-muted-foreground font-sans">
-                      {details.map((line, i) => (
-                        <p key={i}>{line}</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      )}
-      {hasCredentials && (
-        <div className="grid gap-3 border-t-2 border-border pt-8 md:grid-cols-2">
-          {educations.map((edu) => {
-            const period = `${formatYear(edu.startDate)} — ${edu.endDate ? formatYear(edu.endDate) : 'Present'}`
-            const meta = [edu.institution, period].filter(Boolean).join(' · ')
-            return (
-              <Education
-                key={`edu-${edu.id}`}
-                label="EDUCATION_NODE"
-                title={edu.title || ''}
-                meta={meta}
-              />
-            )
-          })}
-          {certifications.map((cert) => {
-            const year = formatYear(cert.issued)
-            const meta = [cert.issuer, year].filter(Boolean).join(' · ')
-            return (
-              <Education
-                key={`cert-${cert.id}`}
-                label="CERTIFIED_NODE"
-                title={cert.title || ''}
-                meta={meta}
-              />
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Education({ label, title, meta }: { label: string; title: string; meta: string }) {
-  return (
-    <div className="border-2 border-border bg-panel p-4">
-      <p className="font-mono text-[10px] text-signal font-semibold">{label}</p>
-      <h3 className="mt-2 text-sm font-semibold">{title}</h3>
-      {meta && <p className="mt-2 text-xs text-muted-foreground">{meta}</p>}
-    </div>
-  )
-}
-
-function Skills({ skills }: { skills: Skill[] }) {
-  const grouped = useMemo(() => {
-    const map = new Map<string, Skill[]>()
-    for (const skill of skills) {
-      const cat = skill.category?.trim() || 'Skills'
-      const list = map.get(cat) ?? []
-      list.push(skill)
-      map.set(cat, list)
-    }
-    return Array.from(map.entries())
-  }, [skills])
-
-  return (
-    <div className="mx-auto max-w-5xl">
-      <SectionHead
-        index="04"
-        title="Capability matrix"
-        subtitle="A pragmatic toolkit for taking products from architecture to a dependable release."
-      />
-      {grouped.length === 0 ? (
-        <div className="border-2 border-border bg-panel p-8 font-mono text-xs text-muted-foreground">
-          No skills found in database.
-        </div>
-      ) : (
-        <div className="grid gap-0.5 border-2 border-border bg-border md:grid-cols-2">
-          {grouped.map(([category, items], index) => (
-            <div
-              key={category}
-              className={cn(
-                'bg-panel p-6',
-                grouped.length % 2 === 1 && index === grouped.length - 1 && 'md:col-span-2',
-              )}
-            >
-              <div className="mb-6 flex items-center justify-between">
-                <h2 className="font-mono text-xs text-signal font-semibold">
-                  {category.toUpperCase()}
-                </h2>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {items.map((skill) => (
-                  <span
-                    key={skill.id}
-                    className="group flex items-center gap-2 border-2 border-border bg-background px-3 py-2 text-xs text-muted-foreground transition hover:border-signal/50 hover:text-foreground font-mono"
-                  >
-                    <span className="size-1 bg-signal opacity-60 transition group-hover:opacity-100" />
-                    {skill.name}
-                  </span>
-                ))}
-              </div>
+                )
+              })}
             </div>
-          ))}
-        </div>
-      )}
+          )}
+        </section>
+
+        {/* CONTACT */}
+        <section id="contact" className="border-b border-border">
+          <div data-gsap="contact-panel">
+            <ContactSection
+              displayName={displayName}
+              contactEmail={contactEmail}
+              githubUrl={githubUrl}
+              linkedinUrl={linkedinUrl}
+              twitterUrl={twitterUrl}
+            />
+          </div>
+        </section>
+
+        <footer className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-8 lg:px-12">
+          <span>
+            © {new Date().getFullYear()} {displayName}
+          </span>
+          {profile?.location && <span>{profile.location}</span>}
+        </footer>
+      </main>
+
+      <ProjectDialog project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>
   )
 }
 
-function Contact({ profile }: { profile?: UserProfile }) {
+function SectionHeader({
+  index,
+  eyebrow,
+  title,
+  description,
+}: {
+  index: string
+  eyebrow: string
+  title: string
+  description: string
+}) {
+  return (
+    <div data-gsap="section-head" className="max-w-2xl">
+      <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-signal">
+        <span>{index}</span>
+        <span>/</span>
+        <span>{eyebrow}</span>
+      </div>
+      <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{title}</h2>
+      <p className="mt-3 text-base text-muted-foreground">{description}</p>
+    </div>
+  )
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="bg-card p-10 text-center font-mono text-xs uppercase tracking-wider text-muted-foreground">
+      {message}
+    </div>
+  )
+}
+
+function ContactSection({
+  displayName,
+  contactEmail,
+  githubUrl,
+  linkedinUrl,
+  twitterUrl,
+}: {
+  displayName: string
+  contactEmail?: string
+  githubUrl?: string
+  linkedinUrl?: string
+  twitterUrl?: string
+}) {
   const [sent, setSent] = useState(false)
-  const handle = profile?.identifier || 'portfolio'
-  const contactEmail = getContactEmail(profile)
-  const githubUrl = profile?.github || undefined
-  const linkedinUrl = profile?.linkedin || undefined
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -1025,7 +1140,6 @@ function Contact({ profile }: { profile?: UserProfile }) {
     const email = String(data.get('email') || '').trim()
     const message = String(data.get('message') || '').trim()
     if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || message.length < 10) {
-      alert('Please fill out all fields with valid details.')
       return
     }
     setSent(true)
@@ -1035,213 +1149,120 @@ function Contact({ profile }: { profile?: UserProfile }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <SectionHead
-        index="05"
-        title="Open a channel"
-        subtitle="Have a product to build, a system to untangle, or an idea worth shipping? Send a signal."
-      />
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.35fr]">
-        <div>
-          <p className="font-mono text-xs text-signal">{handle} sendmail \</p>
-          {contactEmail && (
-            <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-              --to {contactEmail}
-            </p>
-          )}
-          <h2 className="mt-8 text-3xl font-bold">Let’s build something that holds up.</h2>
-          <p className="mt-5 text-sm leading-7 text-muted-foreground">
-            Available for select freelance work, technical partnerships, and product engineering
-            roles.
-          </p>
-          {(githubUrl || linkedinUrl) && (
-            <div className="mt-8 flex gap-2">
-              {githubUrl && (
-                <Button asChild variant="outline" size="icon">
-                  <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
-                    <Github className="size-4" />
-                  </a>
-                </Button>
-              )}
-              {linkedinUrl && (
-                <Button asChild variant="outline" size="icon">
-                  <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                    <Linkedin className="size-4" />
-                  </a>
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-        <form onSubmit={submit} className="border-2 border-border bg-panel p-5 sm:p-7">
-          {sent ? (
-            <div className="grid min-h-[360px] place-items-center text-center">
-              <div>
-                <span className="mx-auto grid size-12 place-items-center border-2 border-success/40 bg-success/10 text-success">
-                  <Check className="size-6" />
-                </span>
-                <h3 className="mt-5 text-xl font-bold">Message prepared.</h3>
-                <p className="mt-2 text-sm text-muted-foreground">Your email client should open now.</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <Field label="NAME">
-                <Input
-                  name="name"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  placeholder="Your name"
-                  className="h-11 rounded-none border-2 border-border bg-background"
-                />
-              </Field>
-              <Field label="EMAIL">
-                <Input
-                  name="email"
-                  type="email"
-                  required
-                  maxLength={255}
-                  placeholder="you@company.com"
-                  className="h-11 rounded-none border-2 border-border bg-background"
-                />
-              </Field>
-              <Field label="MESSAGE">
-                <Textarea
-                  name="message"
-                  required
-                  minLength={10}
-                  maxLength={1000}
-                  placeholder="Tell me about the problem you're solving…"
-                  className="min-h-36 resize-none rounded-none border-2 border-border bg-background"
-                />
-              </Field>
-              <Button
-                type="submit"
-                className="h-11 w-full rounded-none bg-signal font-mono text-xs text-signal-foreground hover:bg-signal/90 font-semibold"
-              >
-                <Send className="mr-2 size-4" /> Execute sendmail
+    <div className="grid lg:grid-cols-2">
+      <div className="border-b border-border px-5 py-12 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-16">
+        <span className="font-mono text-xs uppercase tracking-wider text-signal">
+          04 / Contact
+        </span>
+        <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+          Let&apos;s build something remarkable.
+        </h2>
+        <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
+          Have a product to launch, an architecture to scale, or a collaboration in mind? Reach out
+          directly.
+        </p>
+
+        {contactEmail && (
+          <a
+            href={`mailto:${contactEmail}`}
+            className="mt-6 inline-flex items-center gap-2 font-mono text-xs font-medium text-signal hover:underline"
+          >
+            <Mail className="size-4" /> {contactEmail}
+          </a>
+        )}
+
+        {(githubUrl || linkedinUrl || twitterUrl) && (
+          <div className="mt-8 flex gap-2">
+            {githubUrl && (
+              <Button asChild variant="outline" size="icon" className="size-9 rounded-[3px]">
+                <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="GitHub">
+                  <Github className="size-4" />
+                </a>
               </Button>
+            )}
+            {linkedinUrl && (
+              <Button asChild variant="outline" size="icon" className="size-9 rounded-[3px]">
+                <a href={linkedinUrl} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                  <Linkedin className="size-4" />
+                </a>
+              </Button>
+            )}
+            {twitterUrl && (
+              <Button asChild variant="outline" size="icon" className="size-9 rounded-[3px]">
+                <a href={twitterUrl} target="_blank" rel="noreferrer" aria-label="Twitter">
+                  <Twitter className="size-4" />
+                </a>
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={submit} className="bg-card px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+        {sent ? (
+          <div className="grid min-h-[280px] place-items-center text-center">
+            <div>
+              <span className="mx-auto grid size-12 place-items-center bg-success/15 text-success">
+                <Check className="size-6" />
+              </span>
+              <h3 className="mt-4 text-xl font-semibold">Message prepared</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Your email client should open to send to {displayName}.
+              </p>
             </div>
-          )}
-        </form>
-      </div>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block font-mono text-[10px] text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  )
-}
-
-function CommandBar({
-  handle,
-  history,
-  command,
-  setCommand,
-  runCommand,
-  inputRef,
-}: {
-  handle: string
-  history: string[]
-  command: string
-  setCommand: (value: string) => void
-  runCommand: (command: string) => void
-  inputRef: React.RefObject<HTMLInputElement | null>
-}) {
-  return (
-    <div className="border-t-2 border-border bg-background p-3 sm:p-4">
-      <div className="mb-2 hidden font-mono text-[10px] leading-5 text-muted-foreground sm:block">
-        {history.slice(-2).map((line, index) => (
-          <div key={`${line}-${index}`}>{line}</div>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 font-mono text-xs">
-        <span className="shrink-0 text-signal font-semibold">{handle} $</span>
-        <input
-          ref={inputRef}
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-          onKeyDown={(e: KeyboardEvent<HTMLInputElement>) =>
-            e.key === 'Enter' && runCommand(command)
-          }
-          placeholder="type 'help' and press enter"
-          aria-label="Terminal command"
-          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground/60"
-        />
-        <span className="terminal-cursor h-4 w-1.5 bg-signal" />
-      </div>
-    </div>
-  )
-}
-
-function CommandPalette({
-  open,
-  setOpen,
-  runCommand,
-}: {
-  open: boolean
-  setOpen: (open: boolean) => void
-  runCommand: (command: string) => void
-}) {
-  const [query, setQuery] = useState('')
-  const commands = useMemo(
-    () =>
-      [
-        ['cat bio', 'Open system overview', Code2],
-        ['ls projects', 'Browse selected work', BriefcaseBusiness],
-        ['cat experience', 'Read career log', MonitorCog],
-        ['skills', 'View capability matrix', Sparkles],
-        ['contact', 'Open a direct channel', Send],
-        ['theme', 'Cycle accent color', Palette],
-        ['light', 'Switch to light mode', Sun],
-        ['dark', 'Switch to dark mode', Moon],
-      ] as const,
-    [],
-  )
-  const visible = commands.filter(([name, desc]) =>
-    `${name} ${desc}`.toLowerCase().includes(query.toLowerCase()),
-  )
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-[20%] translate-y-0 gap-0 rounded-none border-2 border-border bg-popover p-0 sm:max-w-xl">
-        <DialogHeader className="sr-only">
-          <DialogTitle>Command palette</DialogTitle>
-          <DialogDescription>Choose a command to run.</DialogDescription>
-        </DialogHeader>
-        <div className="flex items-center gap-3 border-b-2 border-border px-4">
-          <Command className="size-4 text-signal shrink-0" />
-          <input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && visible[0]) runCommand(visible[0][0])
-            }}
-            placeholder="Type a command…"
-            className="h-14 flex-1 bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </div>
-        <div className="max-h-80 p-2 overflow-y-auto">
-          {visible.map(([name, desc, Icon]) => (
-            <button
-              key={name}
-              onClick={() => runCommand(name)}
-              className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-accent focus:bg-accent transition-colors"
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <label className="block">
+              <span className="mb-2 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Name
+              </span>
+              <Input
+                name="name"
+                required
+                minLength={2}
+                maxLength={100}
+                placeholder="Your name"
+                className="h-11 rounded-[3px] border-border bg-background"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Email
+              </span>
+              <Input
+                name="email"
+                type="email"
+                required
+                maxLength={255}
+                placeholder="you@company.com"
+                className="h-11 rounded-[3px] border-border bg-background"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Message
+              </span>
+              <Textarea
+                name="message"
+                required
+                minLength={10}
+                maxLength={1000}
+                placeholder="Tell me about your project..."
+                className="min-h-32 resize-none rounded-[3px] border-border bg-background"
+              />
+            </label>
+            <Button
+              type="submit"
+              disabled={!contactEmail}
+              className="group h-11 w-full rounded-[3px] bg-signal text-xs font-medium uppercase tracking-wider text-signal-foreground hover:bg-signal/90"
             >
-              <Icon className="size-4 text-muted-foreground" />
-              <span className="font-mono text-xs text-foreground font-semibold">{name}</span>
-              <span className="ml-auto text-xs text-muted-foreground">{desc}</span>
-            </button>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
+              <Send className="brik-send-arrow mr-2 size-3.5" /> Send Message
+            </Button>
+          </div>
+        )}
+      </form>
+    </div>
   )
 }
 
@@ -1255,64 +1276,87 @@ function ProjectDialog({
   const imageUrl = project ? getProjectImageUrl(project) : undefined
   const stack = project ? getProjectStack(project) : []
   const year = project ? formatYear(project.startDate) : ''
-  const kicker = project ? [project.status, year].filter(Boolean).join(' · ') : ''
+  const highlights = (project?.highlights || [])
+    .map((h) => h.text)
+    .filter((t): t is string => Boolean(t))
 
   return (
     <Dialog open={Boolean(project)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-none border-2 border-border bg-background p-0 sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[4px] border-border bg-background p-0 sm:max-w-3xl">
         {project && (
           <>
-            <DialogHeader className="border-b-2 border-border p-6">
-              {kicker && (
-                <p className="font-mono text-[10px] uppercase text-signal font-semibold">
-                  {kicker}
-                </p>
-              )}
-              <DialogTitle className="text-2xl mt-1">{project.title}</DialogTitle>
+            <DialogHeader className="border-b border-border p-6 sm:p-8">
+              <p className="font-mono text-xs uppercase tracking-wider text-signal">
+                {[project.status, year].filter(Boolean).join(' · ')}
+              </p>
+              <DialogTitle className="mt-1 text-2xl font-semibold">{project.title}</DialogTitle>
               {project.description && (
-                <DialogDescription className="max-w-xl leading-6 mt-2">
+                <DialogDescription className="mt-2 max-w-xl leading-relaxed">
                   {project.description}
                 </DialogDescription>
               )}
             </DialogHeader>
+
             {imageUrl && (
-              <div className="border-b-2 border-border bg-panel p-3">
+              <div className="border-b border-border bg-panel p-4">
                 <img
                   src={imageUrl}
-                  alt={`${project.title} website screenshot`}
-                  className="aspect-[16/8] w-full object-cover object-top border-2 border-border"
+                  alt={project.title}
+                  className="aspect-[16/9] w-full border border-border object-cover object-top"
                 />
               </div>
             )}
-            <div className="p-6">
+
+            <div className="p-6 sm:p-8">
+              {highlights.length > 0 && (
+                <div className="mb-6">
+                  <h4 className="mb-3 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Highlights
+                  </h4>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    {highlights.map((item, i) => (
+                      <li key={i} className="flex gap-2.5">
+                        <span className="mt-2 size-1 shrink-0 bg-signal" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {stack.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {stack.map((tech) => (
                     <span
                       key={tech}
-                      className="border-2 border-border bg-panel px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                      className="border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground"
                     >
                       {tech}
                     </span>
                   ))}
                 </div>
               )}
+
               {(project.githubUrl || project.liveUrl) && (
                 <div className="mt-7 flex flex-wrap gap-3">
                   {project.githubUrl && (
                     <Button
                       asChild
-                      className="rounded-none bg-signal text-signal-foreground hover:bg-signal/90 font-mono text-xs font-semibold"
+                      className="rounded-[3px] bg-foreground px-5 text-xs font-medium uppercase tracking-wider text-background hover:bg-foreground/90"
                     >
                       <a href={project.githubUrl} target="_blank" rel="noreferrer">
-                        <Github className="mr-2 size-4" /> View source
+                        <Github className="mr-2 size-4" /> View Source
                       </a>
                     </Button>
                   )}
                   {project.liveUrl && (
-                    <Button asChild variant="outline" className="rounded-none font-mono text-xs">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="rounded-[3px] px-5 text-xs font-medium uppercase tracking-wider"
+                    >
                       <a href={project.liveUrl} target="_blank" rel="noreferrer">
-                        Visit live <ArrowUpRight className="ml-1 size-4" />
+                        Visit Live <ArrowUpRight className="ml-1 size-4" />
                       </a>
                     </Button>
                   )}
