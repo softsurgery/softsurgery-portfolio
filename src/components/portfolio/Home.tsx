@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Award,
   Check,
+  ChevronDown,
   ChevronRight,
   Code2,
   Github,
@@ -19,6 +20,7 @@ import {
   Send,
   Twitter,
 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ThemeSwitcher } from '@/components/ui/theme-switcher'
 import { useTheme } from 'next-themes'
 import { HeroSpaceRace } from './HeroSpaceRace'
@@ -280,62 +282,88 @@ function useExpandableList<T>(items: T[], max?: number | null) {
   const limit = max && max > 0 ? max : null
   const hasMore = limit !== null && items.length > limit
   const visible = hasMore && !expanded ? items.slice(0, limit) : items
-  const remaining = hasMore ? items.length - limit : 0
 
   const toggle = () => {
     setExpanded((prev) => !prev)
     requestAnimationFrame(() => ScrollTrigger.refresh())
+    setTimeout(() => ScrollTrigger.refresh(), 300)
   }
 
-  return { visible, hasMore, expanded, remaining, toggle }
+  return { visible, hasMore, expanded, limit, toggle }
+}
+
+function getExpandMotionProps(index: number, limit: number | null) {
+  const isExtra = limit !== null && index >= limit
+  if (!isExtra) return {}
+  return {
+    initial: { opacity: 0, y: 14, scale: 0.98 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: { opacity: 0, y: -10, scale: 0.98 },
+    transition: {
+      duration: 0.25,
+      ease: [0.22, 1, 0.36, 1] as const,
+      delay: Math.min((index - limit) * 0.03, 0.22),
+    },
+  }
 }
 
 function ShowMoreCard({
   hasMore,
   expanded,
-  remaining,
   label,
   onToggle,
   variant,
 }: {
   hasMore: boolean
   expanded: boolean
-  remaining: number
   label: string
   onToggle: () => void
   variant: 'project' | 'experience' | 'credential' | 'skill'
 }) {
   if (!hasMore) return null
 
-  const badge = expanded ? '−' : `+${remaining}`
   const title = expanded ? `Show less ${label}` : `Show more ${label}`
+  const icon = (
+    <ChevronDown
+      className={cn(
+        'transition-transform duration-300',
+        variant === 'project' || variant === 'skill' ? 'size-5' : 'size-4',
+        expanded && 'rotate-180',
+      )}
+      aria-hidden="true"
+    />
+  )
 
   if (variant === 'skill') {
     return (
-      <button
+      <motion.button
+        layout
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         type="button"
         onClick={onToggle}
         className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
       >
         <span className="grid size-12 place-items-center border border-dashed border-border bg-panel font-mono text-sm font-semibold text-signal transition-colors group-hover:border-signal sm:size-14">
-          {badge}
+          {icon}
         </span>
         <span className="text-xs font-medium leading-tight text-foreground sm:text-sm">
           {expanded ? 'Show less' : 'Show more'}
         </span>
-      </button>
+      </motion.button>
     )
   }
 
   if (variant === 'credential') {
     return (
-      <button
+      <motion.button
+        layout
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         type="button"
         onClick={onToggle}
         className="group flex items-center gap-4 bg-card p-6 text-left transition-colors hover:bg-background sm:p-8"
       >
         <div className="grid size-11 shrink-0 place-items-center border border-dashed border-border bg-background font-mono text-xs font-semibold text-signal transition-colors group-hover:border-signal">
-          {badge}
+          {icon}
         </div>
         <div className="min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-wider text-signal">
@@ -343,13 +371,15 @@ function ShowMoreCard({
           </div>
           <h4 className="mt-1 text-base font-semibold">{title}</h4>
         </div>
-      </button>
+      </motion.button>
     )
   }
 
   if (variant === 'experience') {
     return (
-      <button
+      <motion.button
+        layout
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         type="button"
         onClick={onToggle}
         className="group relative flex w-full items-center justify-between gap-4 border border-dashed border-border bg-card p-6 text-left transition-colors hover:border-signal hover:bg-background sm:p-8"
@@ -361,26 +391,28 @@ function ShowMoreCard({
         <span className="font-mono text-xs uppercase tracking-wider text-foreground">
           {title}
         </span>
-        <span className="border border-border bg-background px-2.5 py-1 font-mono text-xs font-semibold text-signal">
-          {badge}
+        <span className="grid size-8 place-items-center border border-border bg-background font-mono text-xs font-semibold text-signal">
+          {icon}
         </span>
-      </button>
+      </motion.button>
     )
   }
 
   return (
-    <button
+    <motion.button
+      layout
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       type="button"
       onClick={onToggle}
       className="group flex min-h-[220px] flex-col items-center justify-center gap-3 bg-card p-6 text-center transition-colors hover:bg-background sm:p-8 lg:p-10"
     >
       <span className="grid size-12 place-items-center border border-dashed border-border bg-background font-mono text-sm font-semibold text-signal transition-colors group-hover:border-signal">
-        {badge}
+        {icon}
       </span>
       <span className="font-mono text-xs uppercase tracking-wider text-foreground">
         {title}
       </span>
-    </button>
+    </motion.button>
   )
 }
 
@@ -768,7 +800,7 @@ export function Home({
           </div>
 
           <div className="relative z-10 px-5 py-16 sm:px-8 md:py-24 lg:px-12 lg:py-28">
-            <div className="max-w-3xl">
+            <div className="w-full md:w-3/4">
               <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-6xl lg:text-[4.75rem] lg:leading-[1.02]">
                 <span className="hero-mask block">
                   <span data-gsap="hero-line" className="block">
@@ -796,7 +828,7 @@ export function Home({
               {profile?.description && (
                 <p
                   data-gsap="hero-bio"
-                  className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+                  className="mt-6 text-base leading-relaxed text-muted-foreground sm:text-lg"
                 >
                   {profile.description}
                 </p>
@@ -941,22 +973,24 @@ export function Home({
             <EmptyState message="No projects published in the database yet." />
           ) : (
             <div className="grid gap-px bg-border md:grid-cols-2">
-              {projectList.visible.map((project, index) => {
-                const imageUrl = getProjectImageUrl(project)
-                const stack = getProjectStack(project)
-                const year = formatYear(project.startDate)
-                const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
-                const featured = index === 0 && Boolean(imageUrl)
+              <AnimatePresence initial={false}>
+                {projectList.visible.map((project, index) => {
+                  const imageUrl = getProjectImageUrl(project)
+                  const stack = getProjectStack(project)
+                  const year = formatYear(project.startDate)
+                  const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
+                  const featured = index === 0 && Boolean(imageUrl)
 
-                return (
-                  <article
-                    key={project.id}
-                    data-gsap="project-card"
-                    className={cn(
-                      'project-card group flex flex-col bg-background',
-                      featured && 'md:col-span-2 md:grid md:grid-cols-[1.15fr_.85fr]',
-                    )}
-                  >
+                  return (
+                    <motion.article
+                      key={project.id}
+                      data-gsap="project-card"
+                      {...getExpandMotionProps(index, projectList.limit)}
+                      className={cn(
+                        'project-card group flex flex-col bg-background',
+                        featured && 'md:col-span-2 md:grid md:grid-cols-[1.15fr_.85fr]',
+                      )}
+                    >
                     {imageUrl && (
                       <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted md:aspect-auto md:border-b-0 md:border-r">
                         <img
@@ -1064,13 +1098,13 @@ export function Home({
                         )}
                       </div>
                     </div>
-                  </article>
+                  </motion.article>
                 )
               })}
+              </AnimatePresence>
               <ShowMoreCard
                 hasMore={projectList.hasMore}
                 expanded={projectList.expanded}
-                remaining={projectList.remaining}
                 label="projects"
                 onToggle={projectList.toggle}
                 variant="project"
@@ -1101,21 +1135,23 @@ export function Home({
                   aria-hidden="true"
                 />
                 <div className="space-y-8">
-                  {experienceList.visible.map((exp, index) => {
-                    const period = `${formatYear(exp.startDate)} — ${exp.endDate ? formatYear(exp.endDate) : 'Present'}`
-                    const meta = [exp.location, exp.presence, exp.type]
-                      .filter(Boolean)
-                      .join(' · ')
-                    const details = (exp.description || [])
-                      .map((d) => d.text)
-                      .filter((t): t is string => Boolean(t))
+                  <AnimatePresence initial={false}>
+                    {experienceList.visible.map((exp, index) => {
+                      const period = `${formatYear(exp.startDate)} — ${exp.endDate ? formatYear(exp.endDate) : 'Present'}`
+                      const meta = [exp.location, exp.presence, exp.type]
+                        .filter(Boolean)
+                        .join(' · ')
+                      const details = (exp.description || [])
+                        .map((d) => d.text)
+                        .filter((t): t is string => Boolean(t))
 
-                    return (
-                      <article
-                        key={exp.id ?? `exp-${index}`}
-                        data-gsap="exp-item"
-                        className="relative border border-border bg-card p-6 sm:p-8"
-                      >
+                      return (
+                        <motion.article
+                          key={exp.id ?? `exp-${index}`}
+                          data-gsap="exp-item"
+                          {...getExpandMotionProps(index, experienceList.limit)}
+                          className="relative border border-border bg-card p-6 sm:p-8"
+                        >
                         <span
                           aria-hidden="true"
                           className="absolute -left-[25px] top-8 size-2.5 bg-signal sm:-left-[33px]"
@@ -1146,13 +1182,13 @@ export function Home({
                             ))}
                           </ul>
                         )}
-                      </article>
+                      </motion.article>
                     )
                   })}
+                  </AnimatePresence>
                   <ShowMoreCard
                     hasMore={experienceList.hasMore}
                     expanded={experienceList.expanded}
-                    remaining={experienceList.remaining}
                     label="experiences"
                     onToggle={experienceList.toggle}
                     variant="experience"
@@ -1195,35 +1231,37 @@ export function Home({
                   </div>
                 )
               })}
-              {certificationList.visible.map((cert) => (
-                <div
-                  key={`cert-${cert.id}`}
-                  data-gsap="cred-card"
-                  className="flex items-start gap-4 bg-card p-6 sm:p-8"
-                >
-                  <AdaptiveIconBox
-                    icon={resolveIconUrl(cert.logo, cert.logoMedia)}
-                    darkIcon={resolveIconUrl(cert.darkLogo, cert.darkLogoMedia)}
-                    alt={cert.issuer || cert.title || ''}
-                    className="size-11"
-                    imgClassName="size-7"
-                    fallback={<Award className="size-5 text-[#a10e64] dark:text-[#ff8ed0]" />}
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
-                      <span>Certification</span>
+              <AnimatePresence initial={false}>
+                {certificationList.visible.map((cert, index) => (
+                  <motion.div
+                    key={`cert-${cert.id}`}
+                    data-gsap="cred-card"
+                    {...getExpandMotionProps(index, certificationList.limit)}
+                    className="flex items-start gap-4 bg-card p-6 sm:p-8"
+                  >
+                    <AdaptiveIconBox
+                      icon={resolveIconUrl(cert.logo, cert.logoMedia)}
+                      darkIcon={resolveIconUrl(cert.darkLogo, cert.darkLogoMedia)}
+                      alt={cert.issuer || cert.title || ''}
+                      className="size-11"
+                      imgClassName="size-7"
+                      fallback={<Award className="size-5 text-[#a10e64] dark:text-[#ff8ed0]" />}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
+                        <span>Certification</span>
+                      </div>
+                      <h4 className="mt-2 text-base font-semibold">{cert.title}</h4>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {[cert.issuer, formatYear(cert.issued)].filter(Boolean).join(' · ')}
+                      </p>
                     </div>
-                    <h4 className="mt-2 text-base font-semibold">{cert.title}</h4>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {[cert.issuer, formatYear(cert.issued)].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
               <ShowMoreCard
                 hasMore={certificationList.hasMore}
                 expanded={certificationList.expanded}
-                remaining={certificationList.remaining}
                 label="certifications"
                 onToggle={certificationList.toggle}
                 variant="credential"
@@ -1250,34 +1288,36 @@ export function Home({
               data-gsap="skills-grid"
               className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"
             >
-              {skillList.visible.map((skill) => (
-                <div
-                  key={skill.id}
-                  data-gsap="skill-tile"
-                  className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
-                >
-                  {resolveIconUrl(skill.icon, skill.iconMedia) ||
-                  resolveIconUrl(skill.darkIcon, skill.darkIconMedia) ? (
-                    <SkillIcon
-                      icon={resolveIconUrl(skill.icon, skill.iconMedia)}
-                      darkIcon={resolveIconUrl(skill.darkIcon, skill.darkIconMedia)}
-                      alt={skill.name || ''}
-                      className="size-12 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
-                    />
-                  ) : (
-                    <span className="grid size-12 place-items-center border border-border bg-panel font-mono text-sm font-semibold text-foreground sm:size-14">
-                      {(skill.name || '').slice(0, 2).toUpperCase()}
+              <AnimatePresence initial={false}>
+                {skillList.visible.map((skill, index) => (
+                  <motion.div
+                    key={skill.id}
+                    data-gsap="skill-tile"
+                    {...getExpandMotionProps(index, skillList.limit)}
+                    className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
+                  >
+                    {resolveIconUrl(skill.icon, skill.iconMedia) ||
+                    resolveIconUrl(skill.darkIcon, skill.darkIconMedia) ? (
+                      <SkillIcon
+                        icon={resolveIconUrl(skill.icon, skill.iconMedia)}
+                        darkIcon={resolveIconUrl(skill.darkIcon, skill.darkIconMedia)}
+                        alt={skill.name || ''}
+                        className="size-12 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
+                      />
+                    ) : (
+                      <span className="grid size-12 place-items-center border border-border bg-panel font-mono text-sm font-semibold text-foreground sm:size-14">
+                        {(skill.name || '').slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="text-xs font-medium leading-tight text-foreground sm:text-sm">
+                      {skill.name}
                     </span>
-                  )}
-                  <span className="text-xs font-medium leading-tight text-foreground sm:text-sm">
-                    {skill.name}
-                  </span>
-                </div>
-              ))}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
               <ShowMoreCard
                 hasMore={skillList.hasMore}
                 expanded={skillList.expanded}
-                remaining={skillList.remaining}
                 label="skills"
                 onToggle={skillList.toggle}
                 variant="skill"
