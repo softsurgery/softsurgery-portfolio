@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { ThemeSwitcher } from '@/components/ui/theme-switcher'
 import { useTheme } from 'next-themes'
+import { HeroSpaceRace } from './HeroSpaceRace'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -98,11 +99,36 @@ function getProjectImageUrl(project: ProjectDoc): string | undefined {
   return undefined
 }
 
-function getProjectStack(project: ProjectDoc): string[] {
+function getProjectStack(
+  project: ProjectDoc,
+): { name: string; icon?: string | null; darkIcon?: string | null }[] {
   if (!project.skills?.length) return []
   return project.skills
-    .map((skill) => (typeof skill === 'object' && skill !== null ? skill.name : null))
-    .filter((name): name is string => Boolean(name))
+    .filter((skill): skill is Skill => typeof skill === 'object' && skill !== null && Boolean(skill.name))
+    .map((skill) => ({ name: skill.name!, icon: skill.icon, darkIcon: skill.darkIcon }))
+}
+
+function SkillIcon({
+  icon,
+  darkIcon,
+  alt,
+  className,
+}: {
+  icon?: string | null
+  darkIcon?: string | null
+  alt: string
+  className?: string
+}) {
+  if (!icon && !darkIcon) return null
+  if (icon && darkIcon) {
+    return (
+      <>
+        <img src={icon} alt={alt} className={cn(className, 'dark:hidden')} />
+        <img src={darkIcon} alt={alt} className={cn(className, 'hidden dark:block')} />
+      </>
+    )
+  }
+  return <img src={(icon || darkIcon)!} alt={alt} className={className} />
 }
 
 interface HomeProps {
@@ -135,8 +161,6 @@ export function Home({
   const handle = profile?.identifier || 'Portfolio'
   const displayName = profile?.fullName || handle
   const initials = getInitials(profile?.fullName, handle)
-  const avatarUrl =
-    profile?.avatar && typeof profile.avatar === 'object' ? (profile.avatar as Media).url : null
   const contactEmail = getContactEmail(profile)
   const githubUrl = profile?.github || undefined
   const linkedinUrl = profile?.linkedin || undefined
@@ -148,16 +172,10 @@ export function Home({
   const lastWord = nameWords.length > 1 ? nameWords.pop() : null
   const leadingName = nameWords.join(' ')
 
-  const groupedSkills = useMemo(() => {
-    const map = new Map<string, Skill[]>()
-    for (const skill of skills) {
-      const cat = skill.category?.trim() || 'Core Stack'
-      const list = map.get(cat) ?? []
-      list.push(skill)
-      map.set(cat, list)
-    }
-    return Array.from(map.entries())
-  }, [skills])
+  const specificSkills = useMemo(
+    () => skills.filter((skill) => skill.kind === 'specific'),
+    [skills],
+  )
 
   useGSAP(
     () => {
@@ -188,7 +206,25 @@ export function Home({
           .from('[data-gsap="hero-chip"]', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.45')
           .from('[data-gsap="hero-cta"]', { y: 16, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.4')
           .from('[data-gsap="hero-media"]', { opacity: 0, scale: 0.97, duration: 0.85 }, '-=0.75')
+          .from(
+            '[data-gsap="collage-tile"]',
+            {
+              scale: 0.82,
+              opacity: 0,
+              duration: 0.7,
+              stagger: { amount: 0.65, from: 'center' },
+              ease: 'back.out(1.4)',
+            },
+            '-=0.7',
+          )
           .from('[data-gsap="kpi-card"]', { y: 18, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.45')
+
+        gsap.to('[data-gsap="collage-img"]', {
+          scale: 1.07,
+          duration: 3.6,
+          stagger: { each: 0.4, from: 'random', repeat: -1, yoyo: true },
+          ease: 'sine.inOut',
+        })
 
         gsap.utils.toArray<HTMLElement>('[data-gsap="kpi-number"]').forEach((el) => {
           const target = Number(el.dataset.target || '0')
@@ -318,13 +354,13 @@ export function Home({
           })
         }
 
-        const skillGroups = gsap.utils.toArray<HTMLElement>('[data-gsap="skill-group"]')
-        if (skillGroups.length > 0) {
-          gsap.from(skillGroups, {
-            y: 28,
+        const skillTiles = gsap.utils.toArray<HTMLElement>('[data-gsap="skill-tile"]')
+        if (skillTiles.length > 0) {
+          gsap.from(skillTiles, {
+            y: 20,
             opacity: 0,
-            duration: 0.65,
-            stagger: 0.08,
+            duration: 0.5,
+            stagger: { amount: 0.45, from: 'start' },
             ease: 'power3.out',
             scrollTrigger: {
               trigger: '[data-gsap="skills-grid"]',
@@ -404,9 +440,7 @@ export function Home({
             className="flex items-center gap-2.5 text-left focus:outline-none"
             aria-label="Back to top"
           >
-            <span className="grid size-6 place-items-center bg-foreground text-[11px] font-bold tracking-tight text-background">
-              {initials}
-            </span>
+           
             <span className="text-sm font-semibold tracking-tight">{handle}</span>
           </button>
 
@@ -431,10 +465,6 @@ export function Home({
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeSwitcher
-              value={(colorMode as 'light' | 'dark' | 'system') ?? 'light'}
-              onChange={setColorMode}
-            />
             {contactEmail && (
               <Button
                 asChild
@@ -482,29 +512,16 @@ export function Home({
 
       {/* Main Content Framed Inside the 50px (15px mobile) Architectural Rails */}
       <main className="mx-[15px] lg:mx-[50px]">
-        {/* HERO SECTION */}
-        <section id="overview" className="border-b border-border">
-          <div className="grid lg:grid-cols-[1.25fr_.75fr]">
-            <div className="px-5 py-12 sm:px-8 md:py-20 lg:border-r lg:border-border lg:px-12">
-              {profile?.availability && (
-                <div
-                  data-gsap="hero-badge"
-                  className="mb-8 inline-flex items-center gap-2.5 border border-border bg-card px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-foreground"
-                >
-                  <span className="size-2 rounded-full bg-success pulse-dot" />
-                  <span>{profile.availability}</span>
-                  {profile.location && (
-                    <>
-                      <span className="text-border">/</span>
-                      <span className="inline-flex items-center gap-1 text-muted-foreground">
-                        <MapPin className="size-3" /> {profile.location}
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
+        {/* HERO SECTION — FULL-WIDTH WARP STARFIELD WITH TEXT ABOVE */}
+        <section id="overview" className="relative overflow-hidden border-b border-border">
+          <div aria-hidden="true" className="absolute inset-0 z-0">
+            <HeroSpaceRace />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04060c]/85 via-[#04060c]/55 to-[#04060c]/25" />
+          </div>
 
-              <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem] lg:leading-[1.02]">
+          <div className="relative z-10 px-5 py-16 sm:px-8 md:py-24 lg:px-12 lg:py-28">
+            <div className="max-w-3xl">
+              <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-6xl lg:text-[4.75rem] lg:leading-[1.02]">
                 <span className="hero-mask block">
                   <span data-gsap="hero-line" className="block">
                     {leadingName}
@@ -548,7 +565,7 @@ export function Home({
                         key={t.id || i}
                         data-gsap="hero-chip"
                         className={cn(
-                          'brik-hero-chip inline-flex items-center rounded-[3px] border px-3 py-1.5 text-xs font-medium',
+                          'brik-hero-chip inline-flex items-center rounded-[3px] border px-3 py-1.5 text-xs font-medium backdrop-blur-sm',
                           palette.bg,
                           palette.border,
                           palette.text,
@@ -570,25 +587,27 @@ export function Home({
               )}
 
               <div className="mt-10 flex flex-wrap items-center gap-3">
-                <Button
-                  data-gsap="hero-cta"
-                  onClick={() => scrollToSection('projects')}
-                  className="group h-11 rounded-[3px] bg-foreground px-6 text-xs font-medium uppercase tracking-wider text-background hover:bg-foreground/90"
-                >
-                  View Selected Work
-                  <ArrowUpRight className="brik-send-arrow ml-2 size-4" />
-                </Button>
-                {contactEmail && (
+                <span data-gsap="hero-cta" className="inline-block">
                   <Button
-                    data-gsap="hero-cta"
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-[3px] border-border bg-card px-6 text-xs font-medium uppercase tracking-wider hover:bg-accent"
+                    onClick={() => scrollToSection('projects')}
+                    className="group h-11 rounded-[3px] bg-foreground px-6 text-xs font-medium uppercase tracking-wider text-background hover:bg-foreground/90"
                   >
-                    <a href={`mailto:${contactEmail}`}>
-                      <Mail className="mr-2 size-3.5" /> Contact
-                    </a>
+                    View Selected Work
+                    <ArrowUpRight className="brik-send-arrow ml-2 size-4" />
                   </Button>
+                </span>
+                {contactEmail && (
+                  <span data-gsap="hero-cta" className="inline-block">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="h-11 rounded-[3px] border-border bg-card/85 px-6 text-xs font-medium uppercase tracking-wider backdrop-blur hover:bg-accent"
+                    >
+                      <a href={`mailto:${contactEmail}`}>
+                        <Mail className="mr-2 size-3.5" /> Contact
+                      </a>
+                    </Button>
+                  </span>
                 )}
                 <div data-gsap="hero-cta" className="flex items-center gap-1 pl-1">
                   {githubUrl && (
@@ -615,121 +634,44 @@ export function Home({
                 </div>
               </div>
             </div>
-
-            {/* Right Architectural Portrait / Identity Column */}
-            <div
-              data-gsap="hero-media"
-              className="flex flex-col justify-between border-t border-border bg-card p-6 sm:p-8 lg:border-t-0"
-            >
-              <div className="flex items-center justify-between border-b border-border pb-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                <span>Profile</span>
-                <span>{handle}</span>
-              </div>
-
-              <div className="my-8">
-                {avatarUrl ? (
-                  <div className="aspect-[4/4.2] w-full overflow-hidden border border-border bg-muted">
-                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="grid aspect-[4/3.6] w-full place-items-center border border-border bg-panel p-8 text-center">
-                    <div>
-                      <span className="mx-auto grid size-20 place-items-center bg-signal text-2xl font-bold text-signal-foreground">
-                        {initials}
-                      </span>
-                      <p className="mt-5 text-base font-semibold">{displayName}</p>
-                      {profile?.location && (
-                        <p className="mt-1 font-mono text-xs text-muted-foreground">
-                          {profile.location}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between border-t border-border pt-4 font-mono text-[11px] text-muted-foreground">
-                <span>{projects.length} Case Studies</span>
-                <span>{experiences.length} Roles</span>
-                <span>{skills.length} Skills</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 3-Column Hairline-Divided KPI Strip */}
-          <div className="grid border-t border-border sm:grid-cols-3">
-            <div
-              data-gsap="kpi-card"
-              className="border-b border-border bg-card px-6 py-7 sm:border-b-0 sm:border-r sm:px-8"
-            >
-              <p
-                data-gsap="kpi-number"
-                data-target={yearsCount ?? 0}
-                data-suffix="+"
-                data-pad="2"
-                className="text-4xl font-semibold tracking-tight text-signal"
-              >
-                {yearsCount != null ? `${String(yearsCount).padStart(2, '0')}+` : '00'}
-              </p>
-              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Years shipping software
-              </p>
-            </div>
-            <div
-              data-gsap="kpi-card"
-              className="border-b border-border bg-card px-6 py-7 sm:border-b-0 sm:border-r sm:px-8"
-            >
-              <p
-                data-gsap="kpi-number"
-                data-target={totalProjects}
-                data-suffix="+"
-                className="text-4xl font-semibold tracking-tight text-foreground"
-              >
-                {totalProjects}+
-              </p>
-              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Projects delivered
-              </p>
-            </div>
-            <div data-gsap="kpi-card" className="bg-card px-6 py-7 sm:px-8">
-              <p
-                data-gsap="kpi-number"
-                data-target={skills.length}
-                className="text-4xl font-semibold tracking-tight text-foreground"
-              >
-                {skills.length}
-              </p>
-              <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Technologies mastered
-              </p>
-            </div>
           </div>
         </section>
 
-        {/* KINETIC SKILL MARQUEE */}
-        {skills.length > 0 && (
-          <div
-            className="border-b border-border bg-panel py-4"
-            onMouseEnter={() => marqueeTweenRef.current?.timeScale(0.25)}
-            onMouseLeave={() => marqueeTweenRef.current?.timeScale(1)}
-          >
-            <div className="overflow-hidden">
-              <div data-gsap="marquee-track" className="flex w-max items-center gap-7">
-                {[...skills, ...skills].map((skill, idx) => {
-                  const dotColors = ['#2d4ff9', '#f955b2', '#36d972', '#ff942e', '#9747ff']
-                  return (
-                    <span
-                      key={`${skill.id}-${idx}`}
-                      className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-foreground/85"
-                    >
-                      <span
-                        className="size-1.5 rounded-full"
-                        style={{ backgroundColor: dotColors[idx % dotColors.length] }}
+        {/* KINETIC SKILL MARQUEE (SPECIFIC TECH ONLY, BIGGER ICONS + PAUSE & TOOLTIP ON HOVER) */}
+        {specificSkills.length > 0 && (
+          <div className="relative z-20 border-b border-border bg-panel">
+            <div className="pb-6 pt-12 [overflow-x:clip]">
+              <div data-gsap="marquee-track" className="flex w-max items-center gap-10 px-6 sm:gap-14">
+                {[...specificSkills, ...specificSkills].map((skill, idx) => (
+                  <div
+                    key={`${skill.id}-${idx}`}
+                    onMouseEnter={() => marqueeTweenRef.current?.pause()}
+                    onMouseLeave={() => marqueeTweenRef.current?.play()}
+                    className="group relative flex size-16 shrink-0 cursor-pointer items-center justify-center p-2.5 sm:size-20"
+                    aria-label={skill.name || undefined}
+                  >
+                    {skill.icon || skill.darkIcon ? (
+                      <SkillIcon
+                        icon={skill.icon}
+                        darkIcon={skill.darkIcon}
+                        alt={skill.name || ''}
+                        className="size-11 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
                       />
-                      <span className="whitespace-nowrap">{skill.name}</span>
-                    </span>
-                  )
-                })}
+                    ) : (
+                      <span className="font-mono text-sm font-semibold text-foreground">
+                        {(skill.name || '').slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    {skill.name && (
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute -top-10 left-1/2 z-50 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-[3px] border border-border bg-foreground px-3 py-1 font-mono text-xs font-medium text-background opacity-0 shadow-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
+                      >
+                        {skill.name}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -810,10 +752,16 @@ export function Home({
                         <div className="mt-6 flex flex-wrap gap-1.5">
                           {stack.map((tech) => (
                             <span
-                              key={tech}
-                              className="border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                              key={tech.name}
+                              className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
                             >
-                              {tech}
+                              <SkillIcon
+                                icon={tech.icon}
+                                darkIcon={tech.darkIcon}
+                                alt=""
+                                className="size-3.5 shrink-0 object-contain"
+                              />
+                              {tech.name}
                             </span>
                           ))}
                         </div>
@@ -957,16 +905,29 @@ export function Home({
                   <div
                     key={`edu-${edu.id}`}
                     data-gsap="cred-card"
-                    className="bg-card p-6 sm:p-8"
+                    className="flex items-start gap-4 bg-card p-6 sm:p-8"
                   >
-                    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-signal">
-                      <GraduationCap className="size-4" />
-                      <span>Education</span>
+                    <div className="grid size-11 shrink-0 place-items-center border border-border bg-background p-2">
+                      {edu.logo || edu.darkLogo ? (
+                        <SkillIcon
+                          icon={edu.logo}
+                          darkIcon={edu.darkLogo}
+                          alt={edu.institution || edu.title || ''}
+                          className="size-7 object-contain"
+                        />
+                      ) : (
+                        <GraduationCap className="size-5 text-signal" />
+                      )}
                     </div>
-                    <h4 className="mt-3 text-base font-semibold">{edu.title}</h4>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {[edu.institution, edu.location, period].filter(Boolean).join(' · ')}
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-signal">
+                        <span>Education</span>
+                      </div>
+                      <h4 className="mt-2 text-base font-semibold">{edu.title}</h4>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {[edu.institution, edu.location, period].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
                   </div>
                 )
               })}
@@ -974,23 +935,36 @@ export function Home({
                 <div
                   key={`cert-${cert.id}`}
                   data-gsap="cred-card"
-                  className="bg-card p-6 sm:p-8"
+                  className="flex items-start gap-4 bg-card p-6 sm:p-8"
                 >
-                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
-                    <Award className="size-4" />
-                    <span>Certification</span>
+                  <div className="grid size-11 shrink-0 place-items-center border border-border bg-background p-2">
+                    {cert.logo || cert.darkLogo ? (
+                      <SkillIcon
+                        icon={cert.logo}
+                        darkIcon={cert.darkLogo}
+                        alt={cert.issuer || cert.title || ''}
+                        className="size-7 object-contain"
+                      />
+                    ) : (
+                      <Award className="size-5 text-[#a10e64] dark:text-[#ff8ed0]" />
+                    )}
                   </div>
-                  <h4 className="mt-3 text-base font-semibold">{cert.title}</h4>
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {[cert.issuer, formatYear(cert.issued)].filter(Boolean).join(' · ')}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
+                      <span>Certification</span>
+                    </div>
+                    <h4 className="mt-2 text-base font-semibold">{cert.title}</h4>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {[cert.issuer, formatYear(cert.issued)].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* CAPABILITIES / SKILLS */}
+        {/* CAPABILITIES / SKILLS (FLAT GRID, SPECIFIC ONLY, BIGGER ICONS + NAMES UNDER) */}
         <section id="skills" className="border-b border-border">
           <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
             <SectionHeader
@@ -1001,60 +975,36 @@ export function Home({
             />
           </div>
 
-          {groupedSkills.length === 0 ? (
-            <EmptyState message="No skills added to the database yet." />
+          {specificSkills.length === 0 ? (
+            <EmptyState message="No specific skills added to the database yet." />
           ) : (
             <div
               data-gsap="skills-grid"
-              className="grid gap-px bg-border md:grid-cols-2"
+              className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"
             >
-              {groupedSkills.map(([category, items], index) => {
-                const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
-                return (
-                  <div
-                    key={category}
-                    data-gsap="skill-group"
-                    className={cn(
-                      'bg-card p-6 sm:p-8',
-                      groupedSkills.length % 2 === 1 &&
-                        index === groupedSkills.length - 1 &&
-                        'md:col-span-2',
-                    )}
-                  >
-                    <div className="mb-5 flex items-center justify-between">
-                      <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
-                        {category}
-                      </h3>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {String(items.length).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {items.map((skill) => (
-                        <span
-                          key={skill.id}
-                          className={cn(
-                            'brik-hero-chip inline-flex items-center rounded-[3px] border px-3 py-1.5 text-xs font-medium',
-                            palette.bg,
-                            palette.border,
-                            palette.text,
-                          )}
-                        >
-                          {skill.name?.split('').map((ch, idx) => (
-                            <span
-                              key={idx}
-                              className="brik-chip-letter"
-                              style={{ animationDelay: `${idx * 20}ms` }}
-                            >
-                              {ch}
-                            </span>
-                          ))}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
+              {specificSkills.map((skill) => (
+                <div
+                  key={skill.id}
+                  data-gsap="skill-tile"
+                  className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
+                >
+                  {skill.icon || skill.darkIcon ? (
+                    <SkillIcon
+                      icon={skill.icon}
+                      darkIcon={skill.darkIcon}
+                      alt={skill.name || ''}
+                      className="size-12 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
+                    />
+                  ) : (
+                    <span className="grid size-12 place-items-center border border-border bg-panel font-mono text-sm font-semibold text-foreground sm:size-14">
+                      {(skill.name || '').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium leading-tight text-foreground sm:text-sm">
+                    {skill.name}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -1328,10 +1278,18 @@ function ProjectDialog({
                 <div className="flex flex-wrap gap-2">
                   {stack.map((tech) => (
                     <span
-                      key={tech}
-                      className="border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground"
+                      key={tech.name}
+                      className="inline-flex items-center gap-1.5 border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground"
                     >
-                      {tech}
+                      {tech.icon && (
+                        <img
+                          src={tech.icon}
+                          alt=""
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 object-contain"
+                        />
+                      )}
+                      {tech.name}
                     </span>
                   ))}
                 </div>

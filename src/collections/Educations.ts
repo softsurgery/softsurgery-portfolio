@@ -20,6 +20,20 @@ export const Education: CollectionConfig = {
       type: 'text',
     },
     {
+      name: 'logo',
+      type: 'text',
+      admin: {
+        description: 'Institution logo URL',
+      },
+    },
+    {
+      name: 'darkLogo',
+      type: 'text',
+      admin: {
+        description: 'Optional institution logo URL for dark mode',
+      },
+    },
+    {
       name: 'location',
       type: 'text',
     },

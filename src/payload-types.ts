@@ -244,6 +244,15 @@ export interface Skill {
   name?: string | null;
   slug?: string | null;
   category?: string | null;
+  kind?: ('specific' | 'general') | null;
+  /**
+   * Icon URL for light mode (e.g. Devicon, Simple Icons, or Iconify SVG URL)
+   */
+  icon?: string | null;
+  /**
+   * Optional icon URL for dark mode (used when the primary icon is dark/monochrome)
+   */
+  darkIcon?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -255,6 +264,14 @@ export interface Education {
   id: number;
   title?: string | null;
   institution?: string | null;
+  /**
+   * Institution logo URL
+   */
+  logo?: string | null;
+  /**
+   * Optional institution logo URL for dark mode
+   */
+  darkLogo?: string | null;
   location?: string | null;
   startDate: string;
   endDate?: string | null;
@@ -276,6 +293,14 @@ export interface Certification {
   id: number;
   title?: string | null;
   issuer?: string | null;
+  /**
+   * Issuer / company logo URL
+   */
+  logo?: string | null;
+  /**
+   * Optional issuer logo URL for dark mode
+   */
+  darkLogo?: string | null;
   issuerId?: string | null;
   issued?: string | null;
   active?: boolean | null;
@@ -535,6 +560,9 @@ export interface SkillsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   category?: T;
+  kind?: T;
+  icon?: T;
+  darkIcon?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -569,6 +597,8 @@ export interface EducationsSelect<T extends boolean = true> {
   id?: T;
   title?: T;
   institution?: T;
+  logo?: T;
+  darkLogo?: T;
   location?: T;
   startDate?: T;
   endDate?: T;
@@ -590,6 +620,8 @@ export interface CertificationsSelect<T extends boolean = true> {
   id?: T;
   title?: T;
   issuer?: T;
+  logo?: T;
+  darkLogo?: T;
   issuerId?: T;
   issued?: T;
   active?: T;

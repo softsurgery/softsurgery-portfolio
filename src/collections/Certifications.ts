@@ -20,6 +20,20 @@ export const Certifcation: CollectionConfig = {
       type: 'text',
     },
     {
+      name: 'logo',
+      type: 'text',
+      admin: {
+        description: 'Issuer / company logo URL',
+      },
+    },
+    {
+      name: 'darkLogo',
+      type: 'text',
+      admin: {
+        description: 'Optional issuer logo URL for dark mode',
+      },
+    },
+    {
       name: 'issuerId',
       type: 'text',
     },
