@@ -2,20 +2,29 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import type {
   Certification,
-  Education,
-  Experience,
   Project,
   Skill,
   UserProfile,
 } from '@/payload-types'
 
+export type ProfileExperience = NonNullable<UserProfile['experiences']>[number]
+export type ProfileEducation = NonNullable<UserProfile['educations']>[number]
+
+export interface DisplayLimits {
+  maxExperiences?: number | null
+  maxProjects?: number | null
+  maxSkills?: number | null
+  maxCertifications?: number | null
+}
+
 export interface PortfolioData {
   profile: UserProfile | null
   projects: Project[]
-  experiences: Experience[]
-  educations: Education[]
+  experiences: ProfileExperience[]
+  educations: ProfileEducation[]
   certifications: Certification[]
   skills: Skill[]
+  limits: DisplayLimits
 }
 
 function extractDocs<T extends { id: number | string }>(
@@ -30,7 +39,7 @@ export async function getPortfolioData(): Promise<PortfolioData> {
 
   const settings = await payload.findGlobal({
     slug: 'settings',
-    depth: 2,
+    depth: 4,
   })
 
   let profile: UserProfile | null = null
@@ -41,75 +50,64 @@ export async function getPortfolioData(): Promise<PortfolioData> {
     profile = (await payload.findByID({
       collection: 'user-profile',
       id: settingsProfile,
-      depth: 2,
+      depth: 3,
     })) as UserProfile
   } else {
     const firstProfile = await payload.find({
       collection: 'user-profile',
       limit: 1,
-      depth: 2,
+      depth: 3,
     })
     profile = (firstProfile.docs[0] as UserProfile) ?? null
   }
 
   const linkedProjects = extractDocs<Project>(profile?.projects).filter((p) => !p.isHidden)
-  const linkedExperiences = extractDocs<Experience>(profile?.experiences)
-  const linkedEducations = extractDocs<Education>(profile?.educations)
+  const experiences = profile?.experiences ?? []
+  const educations = profile?.educations ?? []
   const linkedCertifications = extractDocs<Certification>(profile?.certifications)
   const linkedSkills = extractDocs<Skill>(profile?.skills)
 
-  const [projectsRes, experiencesRes, educationsRes, certificationsRes, skillsRes] =
-    await Promise.all([
-      linkedProjects.length > 0
-        ? Promise.resolve(null)
-        : payload.find({
-            collection: 'projects',
-            where: { isHidden: { not_equals: true } },
-            sort: '-startDate',
-            limit: 100,
-            depth: 2,
-          }),
-      linkedExperiences.length > 0
-        ? Promise.resolve(null)
-        : payload.find({
-            collection: 'experiences',
-            sort: '-startDate',
-            limit: 100,
-            depth: 1,
-          }),
-      linkedEducations.length > 0
-        ? Promise.resolve(null)
-        : payload.find({
-            collection: 'educations',
-            sort: '-startDate',
-            limit: 100,
-            depth: 1,
-          }),
-      linkedCertifications.length > 0
-        ? Promise.resolve(null)
-        : payload.find({
-            collection: 'certifications',
-            sort: '-issued',
-            limit: 100,
-            depth: 1,
-          }),
-      linkedSkills.length > 0
-        ? Promise.resolve(null)
-        : payload.find({
-            collection: 'skills',
-            limit: 200,
-            depth: 0,
-          }),
-    ])
+  const [projectsRes, certificationsRes, skillsRes] = await Promise.all([
+    linkedProjects.length > 0
+      ? Promise.resolve(null)
+      : payload.find({
+          collection: 'projects',
+          where: { isHidden: { not_equals: true } },
+          sort: '-startDate',
+          limit: 100,
+          depth: 2,
+        }),
+    linkedCertifications.length > 0
+      ? Promise.resolve(null)
+      : payload.find({
+          collection: 'certifications',
+          sort: '-issued',
+          limit: 100,
+          depth: 2,
+        }),
+    linkedSkills.length > 0
+      ? Promise.resolve(null)
+      : payload.find({
+          collection: 'skills',
+          limit: 200,
+          depth: 1,
+        }),
+  ])
 
   return {
     profile,
     projects: projectsRes ? (projectsRes.docs as Project[]) : linkedProjects,
-    experiences: experiencesRes ? (experiencesRes.docs as Experience[]) : linkedExperiences,
-    educations: educationsRes ? (educationsRes.docs as Education[]) : linkedEducations,
+    experiences,
+    educations,
     certifications: certificationsRes
       ? (certificationsRes.docs as Certification[])
       : linkedCertifications,
     skills: skillsRes ? (skillsRes.docs as Skill[]) : linkedSkills,
+    limits: {
+      maxExperiences: settings?.maxExperiences ?? null,
+      maxProjects: settings?.maxProjects ?? null,
+      maxSkills: settings?.maxSkills ?? null,
+      maxCertifications: settings?.maxCertifications ?? null,
+    },
   }
 }

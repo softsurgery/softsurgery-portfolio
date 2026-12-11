@@ -40,10 +40,26 @@ export const Skills: CollectionConfig = {
       },
     },
     {
+      name: 'iconMedia',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Optional icon media file in RustFS bucket (used when no URL is set, or alongside URL)',
+      },
+    },
+    {
       name: 'darkIcon',
       type: 'text',
       admin: {
         description: 'Optional icon URL for dark mode (used when the primary icon is dark/monochrome)',
+      },
+    },
+    {
+      name: 'darkIconMedia',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Optional dark mode icon media file in RustFS bucket',
       },
     },
   ],

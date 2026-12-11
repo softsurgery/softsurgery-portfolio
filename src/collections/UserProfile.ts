@@ -75,15 +75,159 @@ export const UserProfile: CollectionConfig = {
     },
     {
       name: 'experiences',
-      relationTo: 'experiences',
-      type: 'relationship',
-      hasMany: true,
+      type: 'array',
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+        },
+        {
+          name: 'company',
+          type: 'text',
+        },
+        {
+          name: 'location',
+          type: 'text',
+        },
+        {
+          name: 'presence',
+          type: 'select',
+          options: [
+            {
+              label: 'On Site',
+              value: 'on-site',
+            },
+            {
+              label: 'Remote',
+              value: 'remote',
+            },
+            {
+              label: 'Hybrid',
+              value: 'hybrid',
+            },
+          ],
+        },
+        {
+          name: 'type',
+          type: 'select',
+          options: [
+            {
+              label: 'Full Time',
+              value: 'full-time',
+            },
+            {
+              label: 'Part Time',
+              value: 'part-time',
+            },
+            {
+              label: 'Contract',
+              value: 'contract',
+            },
+            {
+              label: 'Internship',
+              value: 'internship',
+            },
+            {
+              label: 'Project Internship',
+              value: 'project-internship',
+            },
+            {
+              label: 'Freelance',
+              value: 'freelance',
+            },
+          ],
+        },
+        {
+          name: 'startDate',
+          type: 'date',
+          required: true,
+        },
+        {
+          name: 'endDate',
+          type: 'date',
+          required: false,
+        },
+        {
+          name: 'description',
+          type: 'array',
+          fields: [{ name: 'text', type: 'text' }],
+        },
+        {
+          name: 'skills',
+          type: 'relationship',
+          relationTo: 'skills',
+          hasMany: true,
+        },
+      ],
     },
     {
       name: 'educations',
-      relationTo: 'educations',
-      type: 'relationship',
-      hasMany: true,
+      type: 'array',
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+        },
+        {
+          name: 'institution',
+          type: 'text',
+        },
+        {
+          name: 'logo',
+          type: 'text',
+          admin: {
+            description: 'Institution logo URL',
+          },
+        },
+        {
+          name: 'logoMedia',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            description: 'Optional institution logo media file in RustFS bucket',
+          },
+        },
+        {
+          name: 'darkLogo',
+          type: 'text',
+          admin: {
+            description: 'Optional institution logo URL for dark mode',
+          },
+        },
+        {
+          name: 'darkLogoMedia',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            description: 'Optional dark mode institution logo media file in RustFS bucket',
+          },
+        },
+        {
+          name: 'location',
+          type: 'text',
+        },
+        {
+          name: 'startDate',
+          type: 'date',
+          required: true,
+        },
+        {
+          name: 'endDate',
+          type: 'date',
+          required: false,
+        },
+        {
+          name: 'description',
+          type: 'array',
+          fields: [{ name: 'text', type: 'text' }],
+        },
+        {
+          name: 'skills',
+          type: 'relationship',
+          relationTo: 'skills',
+          hasMany: true,
+        },
+      ],
     },
     {
       name: 'certifications',

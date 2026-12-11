@@ -8,8 +8,6 @@ import sharp from 'sharp'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Skills } from './collections/Skills'
-import { Experiences } from './collections/Experiences'
-import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
 import { Articles } from './collections/Articles'
@@ -32,8 +30,6 @@ export default buildConfig({
     UserProfile,
     Media,
     Skills,
-    Experiences,
-    Education,
     Certifcation,
     Projects,
     Articles,

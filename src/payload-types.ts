@@ -71,8 +71,6 @@ export interface Config {
     'user-profile': UserProfile;
     media: Media;
     skills: Skill;
-    experiences: Experience;
-    educations: Education;
     certifications: Certification;
     projects: Project;
     articles: Article;
@@ -87,8 +85,6 @@ export interface Config {
     'user-profile': UserProfileSelect<false> | UserProfileSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     skills: SkillsSelect<false> | SkillsSelect<true>;
-    experiences: ExperiencesSelect<false> | ExperiencesSelect<true>;
-    educations: EducationsSelect<false> | EducationsSelect<true>;
     certifications: CertificationsSelect<false> | CertificationsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
@@ -184,8 +180,58 @@ export interface UserProfile {
   twitter?: string | null;
   projectsCount?: number | null;
   experienceYearsCount?: number | null;
-  experiences?: (number | Experience)[] | null;
-  educations?: (number | Education)[] | null;
+  experiences?:
+    | {
+        title?: string | null;
+        company?: string | null;
+        location?: string | null;
+        presence?: ('on-site' | 'remote' | 'hybrid') | null;
+        type?: ('full-time' | 'part-time' | 'contract' | 'internship' | 'project-internship' | 'freelance') | null;
+        startDate: string;
+        endDate?: string | null;
+        description?:
+          | {
+              text?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        skills?: (number | Skill)[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  educations?:
+    | {
+        title?: string | null;
+        institution?: string | null;
+        /**
+         * Institution logo URL
+         */
+        logo?: string | null;
+        /**
+         * Optional institution logo media file in RustFS bucket
+         */
+        logoMedia?: (number | null) | Media;
+        /**
+         * Optional institution logo URL for dark mode
+         */
+        darkLogo?: string | null;
+        /**
+         * Optional dark mode institution logo media file in RustFS bucket
+         */
+        darkLogoMedia?: (number | null) | Media;
+        location?: string | null;
+        startDate: string;
+        endDate?: string | null;
+        description?:
+          | {
+              text?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        skills?: (number | Skill)[] | null;
+        id?: string | null;
+      }[]
+    | null;
   certifications?: (number | Certification)[] | null;
   projects?: (number | Project)[] | null;
   skills?: (number | Skill)[] | null;
@@ -214,29 +260,6 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "experiences".
- */
-export interface Experience {
-  id: number;
-  title?: string | null;
-  company?: string | null;
-  location?: string | null;
-  presence?: ('on-site' | 'remote' | 'hybrid') | null;
-  type?: ('full-time' | 'part-time' | 'contract' | 'internship' | 'project-internship' | 'freelance') | null;
-  startDate: string;
-  endDate?: string | null;
-  description?:
-    | {
-        text?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  skills?: (number | Skill)[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "skills".
  */
 export interface Skill {
@@ -250,38 +273,17 @@ export interface Skill {
    */
   icon?: string | null;
   /**
+   * Optional icon media file in RustFS bucket (used when no URL is set, or alongside URL)
+   */
+  iconMedia?: (number | null) | Media;
+  /**
    * Optional icon URL for dark mode (used when the primary icon is dark/monochrome)
    */
   darkIcon?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "educations".
- */
-export interface Education {
-  id: number;
-  title?: string | null;
-  institution?: string | null;
   /**
-   * Institution logo URL
+   * Optional dark mode icon media file in RustFS bucket
    */
-  logo?: string | null;
-  /**
-   * Optional institution logo URL for dark mode
-   */
-  darkLogo?: string | null;
-  location?: string | null;
-  startDate: string;
-  endDate?: string | null;
-  description?:
-    | {
-        text?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  skills?: (number | Skill)[] | null;
+  darkIconMedia?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -298,9 +300,17 @@ export interface Certification {
    */
   logo?: string | null;
   /**
+   * Optional issuer logo media file in RustFS bucket
+   */
+  logoMedia?: (number | null) | Media;
+  /**
    * Optional issuer logo URL for dark mode
    */
   darkLogo?: string | null;
+  /**
+   * Optional dark mode issuer logo media file in RustFS bucket
+   */
+  darkLogoMedia?: (number | null) | Media;
   issuerId?: string | null;
   issued?: string | null;
   active?: boolean | null;
@@ -321,6 +331,22 @@ export interface Project {
    */
   isHidden?: boolean | null;
   description?: string | null;
+  /**
+   * Icon URL for light mode (e.g. Devicon, Simple Icons, or Iconify SVG URL)
+   */
+  icon?: string | null;
+  /**
+   * Optional icon media file in RustFS bucket
+   */
+  iconMedia?: (number | null) | Media;
+  /**
+   * Optional icon URL for dark mode (used when the primary icon is dark/monochrome)
+   */
+  darkIcon?: string | null;
+  /**
+   * Optional dark mode icon media file in RustFS bucket
+   */
+  darkIconMedia?: (number | null) | Media;
   image?: (number | Media)[] | null;
   startDate: string;
   endDate?: string | null;
@@ -414,14 +440,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'skills';
         value: number | Skill;
-      } | null)
-    | ({
-        relationTo: 'experiences';
-        value: number | Experience;
-      } | null)
-    | ({
-        relationTo: 'educations';
-        value: number | Education;
       } | null)
     | ({
         relationTo: 'certifications';
@@ -524,8 +542,46 @@ export interface UserProfileSelect<T extends boolean = true> {
   twitter?: T;
   projectsCount?: T;
   experienceYearsCount?: T;
-  experiences?: T;
-  educations?: T;
+  experiences?:
+    | T
+    | {
+        title?: T;
+        company?: T;
+        location?: T;
+        presence?: T;
+        type?: T;
+        startDate?: T;
+        endDate?: T;
+        description?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        skills?: T;
+        id?: T;
+      };
+  educations?:
+    | T
+    | {
+        title?: T;
+        institution?: T;
+        logo?: T;
+        logoMedia?: T;
+        darkLogo?: T;
+        darkLogoMedia?: T;
+        location?: T;
+        startDate?: T;
+        endDate?: T;
+        description?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        skills?: T;
+        id?: T;
+      };
   certifications?: T;
   projects?: T;
   skills?: T;
@@ -562,53 +618,9 @@ export interface SkillsSelect<T extends boolean = true> {
   category?: T;
   kind?: T;
   icon?: T;
+  iconMedia?: T;
   darkIcon?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "experiences_select".
- */
-export interface ExperiencesSelect<T extends boolean = true> {
-  id?: T;
-  title?: T;
-  company?: T;
-  location?: T;
-  presence?: T;
-  type?: T;
-  startDate?: T;
-  endDate?: T;
-  description?:
-    | T
-    | {
-        text?: T;
-        id?: T;
-      };
-  skills?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "educations_select".
- */
-export interface EducationsSelect<T extends boolean = true> {
-  id?: T;
-  title?: T;
-  institution?: T;
-  logo?: T;
-  darkLogo?: T;
-  location?: T;
-  startDate?: T;
-  endDate?: T;
-  description?:
-    | T
-    | {
-        text?: T;
-        id?: T;
-      };
-  skills?: T;
+  darkIconMedia?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -621,7 +633,9 @@ export interface CertificationsSelect<T extends boolean = true> {
   title?: T;
   issuer?: T;
   logo?: T;
+  logoMedia?: T;
   darkLogo?: T;
+  darkLogoMedia?: T;
   issuerId?: T;
   issued?: T;
   active?: T;
@@ -639,6 +653,10 @@ export interface ProjectsSelect<T extends boolean = true> {
   status?: T;
   isHidden?: T;
   description?: T;
+  icon?: T;
+  iconMedia?: T;
+  darkIcon?: T;
+  darkIconMedia?: T;
   image?: T;
   startDate?: T;
   endDate?: T;
@@ -726,6 +744,22 @@ export interface Setting {
    * Select the user profile to be used as default on the portfolio
    */
   profile?: (number | null) | UserProfile;
+  /**
+   * Maximum number of experiences shown before a "Show more" button appears (empty = show all).
+   */
+  maxExperiences?: number | null;
+  /**
+   * Maximum number of projects shown before a "Show more" button appears (empty = show all).
+   */
+  maxProjects?: number | null;
+  /**
+   * Maximum number of skills shown before a "Show more" button appears (empty = show all).
+   */
+  maxSkills?: number | null;
+  /**
+   * Maximum number of certifications shown before a "Show more" button appears (empty = show all).
+   */
+  maxCertifications?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -735,6 +769,10 @@ export interface Setting {
  */
 export interface SettingsSelect<T extends boolean = true> {
   profile?: T;
+  maxExperiences?: T;
+  maxProjects?: T;
+  maxSkills?: T;
+  maxCertifications?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

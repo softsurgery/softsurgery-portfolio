@@ -1,6 +1,6 @@
 'use client'
 
-import React, { FormEvent, useMemo, useRef, useState } from 'react'
+import React, { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -9,6 +9,7 @@ import {
   Award,
   Check,
   ChevronRight,
+  Code2,
   Github,
   GraduationCap,
   Linkedin,
@@ -40,10 +41,9 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import type { DisplayLimits, ProfileEducation, ProfileExperience } from '@/lib/portfolio-data'
 import type {
   Certification,
-  Education as EducationDoc,
-  Experience as ExperienceDoc,
   Media,
   Project as ProjectDoc,
   Skill,
@@ -99,13 +99,27 @@ function getProjectImageUrl(project: ProjectDoc): string | undefined {
   return undefined
 }
 
+function resolveIconUrl(
+  link?: string | null,
+  media?: number | Media | null,
+): string | undefined {
+  if (typeof media === 'object' && media !== null && media.url) {
+    return media.url
+  }
+  return link || undefined
+}
+
 function getProjectStack(
   project: ProjectDoc,
-): { name: string; icon?: string | null; darkIcon?: string | null }[] {
+): { name: string; icon?: string; darkIcon?: string }[] {
   if (!project.skills?.length) return []
   return project.skills
     .filter((skill): skill is Skill => typeof skill === 'object' && skill !== null && Boolean(skill.name))
-    .map((skill) => ({ name: skill.name!, icon: skill.icon, darkIcon: skill.darkIcon }))
+    .map((skill) => ({
+      name: skill.name!,
+      icon: resolveIconUrl(skill.icon, skill.iconMedia),
+      darkIcon: resolveIconUrl(skill.darkIcon, skill.darkIconMedia),
+    }))
 }
 
 function SkillIcon({
@@ -131,15 +145,243 @@ function SkillIcon({
   return <img src={(icon || darkIcon)!} alt={alt} className={className} />
 }
 
+function useIsMostlyLightImage(src?: string | null) {
+  const [isMostlyLight, setIsMostlyLight] = useState(false)
+
+  useEffect(() => {
+    if (!src) {
+      setIsMostlyLight(false)
+      return
+    }
+    let cancelled = false
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      if (cancelled) return
+      try {
+        const size = 32
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0, size, size)
+        const { data } = ctx.getImageData(0, 0, size, size)
+        let opaque = 0
+        let light = 0
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3]
+          if (a < 24) continue
+          opaque++
+          const r = data[i]
+          const g = data[i + 1]
+          const b = data[i + 2]
+          if (r > 200 && g > 200 && b > 200) {
+            light++
+          }
+        }
+        setIsMostlyLight(opaque > 0 && light / opaque >= 0.45)
+      } catch {
+        setIsMostlyLight(false)
+      }
+    }
+    img.onerror = () => {
+      if (!cancelled) setIsMostlyLight(false)
+    }
+    img.src = src
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  return isMostlyLight
+}
+
+function AdaptiveIconBox({
+  icon,
+  darkIcon,
+  alt,
+  fallback,
+  className,
+  imgClassName,
+}: {
+  icon?: string | null
+  darkIcon?: string | null
+  alt: string
+  fallback: React.ReactNode
+  className?: string
+  imgClassName?: string
+}) {
+  const { resolvedTheme } = useTheme()
+  const activeSrc = resolvedTheme === 'dark' ? (darkIcon || icon) : (icon || darkIcon)
+  const isMostlyLight = useIsMostlyLightImage(activeSrc)
+
+  const bgClass = !icon && !darkIcon
+    ? 'bg-card'
+    : isMostlyLight
+      ? 'bg-zinc-900'
+      : 'bg-white'
+
+  return (
+    <div
+      className={cn(
+        'grid shrink-0 place-items-center rounded-sm border border-border p-2 transition-colors',
+        bgClass,
+        className,
+      )}
+    >
+      {icon || darkIcon ? (
+        <SkillIcon
+          icon={icon}
+          darkIcon={darkIcon}
+          alt={alt}
+          className={cn('object-contain', imgClassName)}
+        />
+      ) : (
+        fallback
+      )}
+    </div>
+  )
+}
+
+function ProjectIcon({
+  project,
+  className,
+}: {
+  project: ProjectDoc
+  className?: string
+}) {
+  return (
+    <AdaptiveIconBox
+      icon={resolveIconUrl(project.icon, project.iconMedia)}
+      darkIcon={resolveIconUrl(project.darkIcon, project.darkIconMedia)}
+      alt={project.title}
+      className={cn('size-12 p-1', className)}
+      imgClassName="size-full"
+      fallback={<Code2 className="size-6 text-signal" aria-hidden="true" />}
+    />
+  )
+}
+
 interface HomeProps {
   className?: string
   profile?: UserProfile
   projects?: ProjectDoc[]
-  experiences?: ExperienceDoc[]
-  educations?: EducationDoc[]
+  experiences?: ProfileExperience[]
+  educations?: ProfileEducation[]
   certifications?: Certification[]
   skills?: Skill[]
+  limits?: DisplayLimits
   pending?: boolean
+}
+
+function useExpandableList<T>(items: T[], max?: number | null) {
+  const [expanded, setExpanded] = useState(false)
+  const limit = max && max > 0 ? max : null
+  const hasMore = limit !== null && items.length > limit
+  const visible = hasMore && !expanded ? items.slice(0, limit) : items
+  const remaining = hasMore ? items.length - limit : 0
+
+  const toggle = () => {
+    setExpanded((prev) => !prev)
+    requestAnimationFrame(() => ScrollTrigger.refresh())
+  }
+
+  return { visible, hasMore, expanded, remaining, toggle }
+}
+
+function ShowMoreCard({
+  hasMore,
+  expanded,
+  remaining,
+  label,
+  onToggle,
+  variant,
+}: {
+  hasMore: boolean
+  expanded: boolean
+  remaining: number
+  label: string
+  onToggle: () => void
+  variant: 'project' | 'experience' | 'credential' | 'skill'
+}) {
+  if (!hasMore) return null
+
+  const badge = expanded ? '−' : `+${remaining}`
+  const title = expanded ? `Show less ${label}` : `Show more ${label}`
+
+  if (variant === 'skill') {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
+      >
+        <span className="grid size-12 place-items-center border border-dashed border-border bg-panel font-mono text-sm font-semibold text-signal transition-colors group-hover:border-signal sm:size-14">
+          {badge}
+        </span>
+        <span className="text-xs font-medium leading-tight text-foreground sm:text-sm">
+          {expanded ? 'Show less' : 'Show more'}
+        </span>
+      </button>
+    )
+  }
+
+  if (variant === 'credential') {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        className="group flex items-center gap-4 bg-card p-6 text-left transition-colors hover:bg-background sm:p-8"
+      >
+        <div className="grid size-11 shrink-0 place-items-center border border-dashed border-border bg-background font-mono text-xs font-semibold text-signal transition-colors group-hover:border-signal">
+          {badge}
+        </div>
+        <div className="min-w-0">
+          <div className="font-mono text-[11px] uppercase tracking-wider text-signal">
+            {expanded ? 'Collapse' : 'More'}
+          </div>
+          <h4 className="mt-1 text-base font-semibold">{title}</h4>
+        </div>
+      </button>
+    )
+  }
+
+  if (variant === 'experience') {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        className="group relative flex w-full items-center justify-between gap-4 border border-dashed border-border bg-card p-6 text-left transition-colors hover:border-signal hover:bg-background sm:p-8"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute -left-[25px] top-1/2 size-2.5 -translate-y-1/2 bg-signal sm:-left-[33px]"
+        />
+        <span className="font-mono text-xs uppercase tracking-wider text-foreground">
+          {title}
+        </span>
+        <span className="border border-border bg-background px-2.5 py-1 font-mono text-xs font-semibold text-signal">
+          {badge}
+        </span>
+      </button>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="group flex min-h-[220px] flex-col items-center justify-center gap-3 bg-card p-6 text-center transition-colors hover:bg-background sm:p-8 lg:p-10"
+    >
+      <span className="grid size-12 place-items-center border border-dashed border-border bg-background font-mono text-sm font-semibold text-signal transition-colors group-hover:border-signal">
+        {badge}
+      </span>
+      <span className="font-mono text-xs uppercase tracking-wider text-foreground">
+        {title}
+      </span>
+    </button>
+  )
 }
 
 export function Home({
@@ -150,6 +392,7 @@ export function Home({
   educations = [],
   certifications = [],
   skills = [],
+  limits,
 }: HomeProps) {
   const { theme: colorMode, setTheme: setColorMode } = useTheme()
   const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
@@ -176,6 +419,11 @@ export function Home({
     () => skills.filter((skill) => skill.kind === 'specific'),
     [skills],
   )
+
+  const projectList = useExpandableList(projects, limits?.maxProjects)
+  const experienceList = useExpandableList(experiences, limits?.maxExperiences)
+  const certificationList = useExpandableList(certifications, limits?.maxCertifications)
+  const skillList = useExpandableList(specificSkills, limits?.maxSkills)
 
   useGSAP(
     () => {
@@ -650,10 +898,11 @@ export function Home({
                     className="group relative flex size-16 shrink-0 cursor-pointer items-center justify-center p-2.5 sm:size-20"
                     aria-label={skill.name || undefined}
                   >
-                    {skill.icon || skill.darkIcon ? (
+                    {resolveIconUrl(skill.icon, skill.iconMedia) ||
+                    resolveIconUrl(skill.darkIcon, skill.darkIconMedia) ? (
                       <SkillIcon
-                        icon={skill.icon}
-                        darkIcon={skill.darkIcon}
+                        icon={resolveIconUrl(skill.icon, skill.iconMedia)}
+                        darkIcon={resolveIconUrl(skill.darkIcon, skill.darkIconMedia)}
                         alt={skill.name || ''}
                         className="size-11 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
                       />
@@ -692,7 +941,7 @@ export function Home({
             <EmptyState message="No projects published in the database yet." />
           ) : (
             <div className="grid gap-px bg-border md:grid-cols-2">
-              {projects.map((project, index) => {
+              {projectList.visible.map((project, index) => {
                 const imageUrl = getProjectImageUrl(project)
                 const stack = getProjectStack(project)
                 const year = formatYear(project.startDate)
@@ -738,9 +987,12 @@ export function Home({
                         </span>
                       </div>
 
-                      <h3 className="mt-5 text-2xl font-semibold tracking-tight">
-                        {project.title}
-                      </h3>
+                      <div className="mt-5 flex items-center gap-3.5">
+                        <ProjectIcon project={project} />
+                        <h3 className="text-2xl font-semibold tracking-tight">
+                          {project.title}
+                        </h3>
+                      </div>
 
                       {project.description && (
                         <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
@@ -815,6 +1067,14 @@ export function Home({
                   </article>
                 )
               })}
+              <ShowMoreCard
+                hasMore={projectList.hasMore}
+                expanded={projectList.expanded}
+                remaining={projectList.remaining}
+                label="projects"
+                onToggle={projectList.toggle}
+                variant="project"
+              />
             </div>
           )}
         </section>
@@ -841,7 +1101,7 @@ export function Home({
                   aria-hidden="true"
                 />
                 <div className="space-y-8">
-                  {experiences.map((exp) => {
+                  {experienceList.visible.map((exp, index) => {
                     const period = `${formatYear(exp.startDate)} — ${exp.endDate ? formatYear(exp.endDate) : 'Present'}`
                     const meta = [exp.location, exp.presence, exp.type]
                       .filter(Boolean)
@@ -852,7 +1112,7 @@ export function Home({
 
                     return (
                       <article
-                        key={exp.id}
+                        key={exp.id ?? `exp-${index}`}
                         data-gsap="exp-item"
                         className="relative border border-border bg-card p-6 sm:p-8"
                       >
@@ -889,6 +1149,14 @@ export function Home({
                       </article>
                     )
                   })}
+                  <ShowMoreCard
+                    hasMore={experienceList.hasMore}
+                    expanded={experienceList.expanded}
+                    remaining={experienceList.remaining}
+                    label="experiences"
+                    onToggle={experienceList.toggle}
+                    variant="experience"
+                  />
                 </div>
               </div>
             )}
@@ -899,26 +1167,22 @@ export function Home({
               data-gsap="cred-grid"
               className="grid gap-px border-t border-border bg-border md:grid-cols-2"
             >
-              {educations.map((edu) => {
+              {educations.map((edu, index) => {
                 const period = `${formatYear(edu.startDate)} — ${edu.endDate ? formatYear(edu.endDate) : 'Present'}`
                 return (
                   <div
-                    key={`edu-${edu.id}`}
+                    key={edu.id ? `edu-${edu.id}` : `edu-${index}`}
                     data-gsap="cred-card"
                     className="flex items-start gap-4 bg-card p-6 sm:p-8"
                   >
-                    <div className="grid size-11 shrink-0 place-items-center border border-border bg-background p-2">
-                      {edu.logo || edu.darkLogo ? (
-                        <SkillIcon
-                          icon={edu.logo}
-                          darkIcon={edu.darkLogo}
-                          alt={edu.institution || edu.title || ''}
-                          className="size-7 object-contain"
-                        />
-                      ) : (
-                        <GraduationCap className="size-5 text-signal" />
-                      )}
-                    </div>
+                    <AdaptiveIconBox
+                      icon={resolveIconUrl(edu.logo, edu.logoMedia)}
+                      darkIcon={resolveIconUrl(edu.darkLogo, edu.darkLogoMedia)}
+                      alt={edu.institution || edu.title || ''}
+                      className="size-11"
+                      imgClassName="size-7"
+                      fallback={<GraduationCap className="size-5 text-signal" />}
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-signal">
                         <span>Education</span>
@@ -931,24 +1195,20 @@ export function Home({
                   </div>
                 )
               })}
-              {certifications.map((cert) => (
+              {certificationList.visible.map((cert) => (
                 <div
                   key={`cert-${cert.id}`}
                   data-gsap="cred-card"
                   className="flex items-start gap-4 bg-card p-6 sm:p-8"
                 >
-                  <div className="grid size-11 shrink-0 place-items-center border border-border bg-background p-2">
-                    {cert.logo || cert.darkLogo ? (
-                      <SkillIcon
-                        icon={cert.logo}
-                        darkIcon={cert.darkLogo}
-                        alt={cert.issuer || cert.title || ''}
-                        className="size-7 object-contain"
-                      />
-                    ) : (
-                      <Award className="size-5 text-[#a10e64] dark:text-[#ff8ed0]" />
-                    )}
-                  </div>
+                  <AdaptiveIconBox
+                    icon={resolveIconUrl(cert.logo, cert.logoMedia)}
+                    darkIcon={resolveIconUrl(cert.darkLogo, cert.darkLogoMedia)}
+                    alt={cert.issuer || cert.title || ''}
+                    className="size-11"
+                    imgClassName="size-7"
+                    fallback={<Award className="size-5 text-[#a10e64] dark:text-[#ff8ed0]" />}
+                  />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#a10e64] dark:text-[#ff8ed0]">
                       <span>Certification</span>
@@ -960,6 +1220,14 @@ export function Home({
                   </div>
                 </div>
               ))}
+              <ShowMoreCard
+                hasMore={certificationList.hasMore}
+                expanded={certificationList.expanded}
+                remaining={certificationList.remaining}
+                label="certifications"
+                onToggle={certificationList.toggle}
+                variant="credential"
+              />
             </div>
           )}
         </section>
@@ -982,16 +1250,17 @@ export function Home({
               data-gsap="skills-grid"
               className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"
             >
-              {specificSkills.map((skill) => (
+              {skillList.visible.map((skill) => (
                 <div
                   key={skill.id}
                   data-gsap="skill-tile"
                   className="group flex flex-col items-center justify-center gap-4 bg-card px-4 py-8 text-center transition-colors hover:bg-background"
                 >
-                  {skill.icon || skill.darkIcon ? (
+                  {resolveIconUrl(skill.icon, skill.iconMedia) ||
+                  resolveIconUrl(skill.darkIcon, skill.darkIconMedia) ? (
                     <SkillIcon
-                      icon={skill.icon}
-                      darkIcon={skill.darkIcon}
+                      icon={resolveIconUrl(skill.icon, skill.iconMedia)}
+                      darkIcon={resolveIconUrl(skill.darkIcon, skill.darkIconMedia)}
                       alt={skill.name || ''}
                       className="size-12 object-contain transition-transform duration-300 group-hover:scale-110 sm:size-14"
                     />
@@ -1005,6 +1274,14 @@ export function Home({
                   </span>
                 </div>
               ))}
+              <ShowMoreCard
+                hasMore={skillList.hasMore}
+                expanded={skillList.expanded}
+                remaining={skillList.remaining}
+                label="skills"
+                onToggle={skillList.toggle}
+                variant="skill"
+              />
             </div>
           )}
         </section>
@@ -1239,7 +1516,10 @@ function ProjectDialog({
               <p className="font-mono text-xs uppercase tracking-wider text-signal">
                 {[project.status, year].filter(Boolean).join(' · ')}
               </p>
-              <DialogTitle className="mt-1 text-2xl font-semibold">{project.title}</DialogTitle>
+              <div className="mt-1 flex items-center gap-3.5">
+                <ProjectIcon project={project} />
+                <DialogTitle className="text-2xl font-semibold">{project.title}</DialogTitle>
+              </div>
               {project.description && (
                 <DialogDescription className="mt-2 max-w-xl leading-relaxed">
                   {project.description}
@@ -1281,14 +1561,12 @@ function ProjectDialog({
                       key={tech.name}
                       className="inline-flex items-center gap-1.5 border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground"
                     >
-                      {tech.icon && (
-                        <img
-                          src={tech.icon}
-                          alt=""
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 object-contain"
-                        />
-                      )}
+                      <SkillIcon
+                        icon={tech.icon}
+                        darkIcon={tech.darkIcon}
+                        alt=""
+                        className="size-3.5 shrink-0 object-contain"
+                      />
                       {tech.name}
                     </span>
                   ))}
