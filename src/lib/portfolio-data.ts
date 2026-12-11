@@ -34,6 +34,24 @@ function extractDocs<T extends { id: number | string }>(
   return items.filter((item): item is T => typeof item === 'object' && item !== null)
 }
 
+/** Sort experiences: ongoing roles first (earliest startDate first), then ended roles by most recent endDate/startDate. */
+export function sortExperiences(experiences: ProfileExperience[]): ProfileExperience[] {
+  return [...experiences].sort((a, b) => {
+    const aOngoing = !a.endDate
+    const bOngoing = !b.endDate
+    if (aOngoing !== bOngoing) return aOngoing ? -1 : 1
+
+    const aStart = a.startDate ? new Date(a.startDate).getTime() : 0
+    const bStart = b.startDate ? new Date(b.startDate).getTime() : 0
+    if (aOngoing && bOngoing) return aStart - bStart
+
+    const aEnd = a.endDate ? new Date(a.endDate).getTime() : 0
+    const bEnd = b.endDate ? new Date(b.endDate).getTime() : 0
+    if (bEnd !== aEnd) return bEnd - aEnd
+    return bStart - aStart
+  })
+}
+
 export async function getPortfolioData(): Promise<PortfolioData> {
   const payload = await getPayload({ config: await config })
 
@@ -62,7 +80,7 @@ export async function getPortfolioData(): Promise<PortfolioData> {
   }
 
   const linkedProjects = extractDocs<Project>(profile?.projects).filter((p) => !p.isHidden)
-  const experiences = profile?.experiences ?? []
+  const experiences = sortExperiences(profile?.experiences ?? [])
   const educations = profile?.educations ?? []
   const linkedCertifications = extractDocs<Certification>(profile?.certifications)
   const linkedSkills = extractDocs<Skill>(profile?.skills)

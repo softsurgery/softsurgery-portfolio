@@ -86,6 +86,36 @@ export const UserProfile: CollectionConfig = {
           type: 'text',
         },
         {
+          name: 'logo',
+          type: 'text',
+          admin: {
+            description: 'Company logo URL',
+          },
+        },
+        {
+          name: 'logoMedia',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            description: 'Optional company logo media file in RustFS bucket',
+          },
+        },
+        {
+          name: 'darkLogo',
+          type: 'text',
+          admin: {
+            description: 'Optional company logo URL for dark mode',
+          },
+        },
+        {
+          name: 'darkLogoMedia',
+          type: 'upload',
+          relationTo: 'media',
+          admin: {
+            description: 'Optional dark mode company logo media file in RustFS bucket',
+          },
+        },
+        {
           name: 'location',
           type: 'text',
         },

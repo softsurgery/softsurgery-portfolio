@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Award, GraduationCap } from 'lucide-react'
+import { Award, Briefcase, GraduationCap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ProfileEducation, ProfileExperience } from '@/lib/portfolio-data'
 import type { Certification } from '@/payload-types'
@@ -90,10 +90,25 @@ export function JourneySection({
                         )}
                       </div>
                       {exp.title && (
-                        <h3 className="mt-4 text-xl font-semibold tracking-tight">{exp.title}</h3>
+                        <div className="mt-4 flex items-start gap-4">
+                          <AdaptiveIconBox
+                            icon={resolveIconUrl(exp.logo, exp.logoMedia)}
+                            darkIcon={resolveIconUrl(exp.darkLogo, exp.darkLogoMedia)}
+                            alt={exp.company || exp.title || ''}
+                            className="size-11 shrink-0 p-1.5"
+                            imgClassName="size-full object-contain"
+                            fallback={<Briefcase className="size-5 text-signal" />}
+                          />
+                          <div className="min-w-0">
+                            <h3 className="text-xl font-semibold tracking-tight">{exp.title}</h3>
+                            {exp.company && (
+                              <p className="mt-1 text-sm font-medium text-signal">{exp.company}</p>
+                            )}
+                          </div>
+                        </div>
                       )}
-                      {exp.company && (
-                        <p className="mt-1 text-sm font-medium text-signal">{exp.company}</p>
+                      {!exp.title && exp.company && (
+                        <p className="mt-4 text-sm font-medium text-signal">{exp.company}</p>
                       )}
                       {details.length > 0 && (
                         <ul className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">

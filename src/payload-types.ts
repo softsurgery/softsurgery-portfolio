@@ -184,6 +184,22 @@ export interface UserProfile {
     | {
         title?: string | null;
         company?: string | null;
+        /**
+         * Company logo URL
+         */
+        logo?: string | null;
+        /**
+         * Optional company logo media file in RustFS bucket
+         */
+        logoMedia?: (number | null) | Media;
+        /**
+         * Optional company logo URL for dark mode
+         */
+        darkLogo?: string | null;
+        /**
+         * Optional dark mode company logo media file in RustFS bucket
+         */
+        darkLogoMedia?: (number | null) | Media;
         location?: string | null;
         presence?: ('on-site' | 'remote' | 'hybrid') | null;
         type?: ('full-time' | 'part-time' | 'contract' | 'internship' | 'project-internship' | 'freelance') | null;
@@ -547,6 +563,10 @@ export interface UserProfileSelect<T extends boolean = true> {
     | {
         title?: T;
         company?: T;
+        logo?: T;
+        logoMedia?: T;
+        darkLogo?: T;
+        darkLogoMedia?: T;
         location?: T;
         presence?: T;
         type?: T;
