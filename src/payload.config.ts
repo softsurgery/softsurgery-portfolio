@@ -49,9 +49,6 @@ export default buildConfig({
       min: 0,
       max: 5,
       connectionString: process.env.DATABASE_URL || '',
-      ssl: {
-        rejectUnauthorized: false,
-      },
     },
   }),
   sharp,
