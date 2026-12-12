@@ -3,16 +3,27 @@
 import React, { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 
-interface Star3D {
+interface FallingStar {
   x: number
   y: number
-  z: number
-  pz: number
-  temp: string
+  vx: number
+  vy: number
+  length: number
   size: number
+  alpha: number
+  color: string
 }
 
-const STAR_TEMPS = ['#ffffff', '#dbeafe', '#fef3c7', '#e0e7ff', '#fce7f3', '#bae6fd']
+interface AmbientStar {
+  x: number
+  y: number
+  size: number
+  phase: number
+  speed: number
+  color: string
+}
+
+const STAR_COLORS = ['#ffffff', '#dbeafe', '#fef3c7', '#bae6fd', '#e0e7ff', '#fce7f3']
 
 export function HeroSpaceRace() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -33,8 +44,8 @@ export function HeroSpaceRace() {
     }
     mq.addEventListener('change', onMq)
 
-    let width = 600
-    let height = 460
+    let width = 800
+    let height = 540
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     const resize = () => {
@@ -49,25 +60,40 @@ export function HeroSpaceRace() {
     const ro = new ResizeObserver(resize)
     ro.observe(container)
 
-    const NUM_STARS = 2200
-    const MAX_Z = 1000
-    const stars: Star3D[] = Array.from({ length: NUM_STARS }, (_, i) => {
-      const s1 = Math.sin(i * 12.9898) * 43758.5453
-      const s2 = Math.sin(i * 78.233) * 43758.5453
-      const s3 = Math.sin(i * 45.164) * 43758.5453
-      const r1 = s1 - Math.floor(s1)
-      const r2 = s2 - Math.floor(s2)
-      const r3 = s3 - Math.floor(s3)
-      const z = 25 + r3 * (MAX_Z - 25)
+    const rand = (seed: number) => {
+      const s = Math.sin(seed * 12.9898) * 43758.5453
+      return s - Math.floor(s)
+    }
+
+    // Distant twinkling starfield
+    const ambientStars: AmbientStar[] = Array.from({ length: 240 }, (_, i) => ({
+      x: rand(i + 1),
+      y: rand(i + 501),
+      size: 0.6 + rand(i + 1001) * 1.4,
+      phase: rand(i + 1501) * Math.PI * 2,
+      speed: 0.8 + rand(i + 2001) * 2.2,
+      color: STAR_COLORS[i % STAR_COLORS.length],
+    }))
+
+    // Falling stars / meteors
+    const spawnFallingStar = (i: number, randomY: boolean): FallingStar => {
+      const speedScale = 190 + rand(i * 7.1 + 3) * 320
+      const angle = Math.PI * 0.62 + (rand(i * 3.7 + 9) - 0.5) * 0.08 // ~112deg diagonal down-left
       return {
-        x: (r1 - 0.5) * 2800,
-        y: (r2 - 0.5) * 1800,
-        z,
-        pz: z,
-        temp: STAR_TEMPS[i % STAR_TEMPS.length],
-        size: 0.55 + (i % 4) * 0.4,
+        x: rand(i * 11.3 + 5) * (width * 1.35),
+        y: randomY ? rand(i * 13.7 + 2) * height : -40 - rand(i * 5.9) * 180,
+        vx: Math.cos(angle) * speedScale,
+        vy: Math.sin(angle) * speedScale,
+        length: 26 + rand(i * 17.3 + 1) * 75,
+        size: 0.9 + rand(i * 19.1 + 4) * 1.5,
+        alpha: 0.35 + rand(i * 23.7 + 8) * 0.65,
+        color: STAR_COLORS[i % STAR_COLORS.length],
       }
-    })
+    }
+
+    const fallingStars: FallingStar[] = Array.from({ length: 85 }, (_, i) =>
+      spawnFallingStar(i, true),
+    )
 
     let last = performance.now()
     let elapsed = 0
@@ -77,22 +103,17 @@ export function HeroSpaceRace() {
       last = now
       if (!reduced) elapsed += dt
 
-      const camOffsetX = reduced ? 0 : Math.sin(elapsed * 0.38) * 28
-      const camOffsetY = reduced ? 0 : Math.cos(elapsed * 0.52) * 16
-      const cx = width * 0.5 + camOffsetX
-      const cy = height * 0.5 + camOffsetY
-
-      // 1. Deep space background
+      // 1. Deep night-space sky
       ctx.fillStyle = '#04060c'
       ctx.fillRect(0, 0, width, height)
 
       // 2. Subtle volumetric nebulae
       const neb1 = ctx.createRadialGradient(
-        width * 0.35 + camOffsetX * 0.3,
-        height * 0.38 + camOffsetY * 0.3,
+        width * 0.32,
+        height * 0.36,
         10,
-        width * 0.35 + camOffsetX * 0.3,
-        height * 0.38 + camOffsetY * 0.3,
+        width * 0.32,
+        height * 0.36,
         width * 0.58,
       )
       neb1.addColorStop(0, 'rgba(37, 99, 235, 0.16)')
@@ -102,49 +123,64 @@ export function HeroSpaceRace() {
       ctx.fillRect(0, 0, width, height)
 
       const neb2 = ctx.createRadialGradient(
-        width * 0.72 + camOffsetX * 0.25,
-        height * 0.6 + camOffsetY * 0.25,
+        width * 0.74,
+        height * 0.58,
         10,
-        width * 0.72 + camOffsetX * 0.25,
-        height * 0.6 + camOffsetY * 0.25,
+        width * 0.74,
+        height * 0.58,
         width * 0.5,
       )
-      neb2.addColorStop(0, 'rgba(139, 92, 246, 0.12)')
-      neb2.addColorStop(0.55, 'rgba(236, 72, 153, 0.04)')
+      neb2.addColorStop(0, 'rgba(139, 92, 246, 0.13)')
+      neb2.addColorStop(0.55, 'rgba(56, 189, 248, 0.05)')
       neb2.addColorStop(1, 'rgba(0, 0, 0, 0)')
       ctx.fillStyle = neb2
       ctx.fillRect(0, 0, width, height)
 
-      // 3. Dense 3D radial warp starfield rushing past
-      const focal = Math.min(width, height) * 0.75
-      const speed = 360
+      // 3. Twinkling background stars
+      for (const s of ambientStars) {
+        const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase))
+        ctx.globalAlpha = twinkle * 0.8
+        ctx.fillStyle = s.color
+        ctx.beginPath()
+        ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2)
+        ctx.fill()
+      }
 
-      for (let i = 0; i < stars.length; i++) {
-        const st = stars[i]
-        st.pz = st.z
+      // 4. Falling stars with glowing trails
+      for (let i = 0; i < fallingStars.length; i++) {
+        const st = fallingStars[i]
         if (!reduced) {
-          st.z -= speed * dt
-          if (st.z <= 10) {
-            st.z = MAX_Z
-            st.pz = MAX_Z
+          st.x += st.vx * dt
+          st.y += st.vy * dt
+          if (st.y > height + 80 || st.x < -120) {
+            st.x = Math.random() * (width * 1.35)
+            st.y = -40 - Math.random() * 140
           }
         }
 
-        const sx = cx + (st.x / st.z) * focal
-        const sy = cy + (st.y / st.z) * focal
-        const px = cx + (st.x / st.pz) * focal
-        const py = cy + (st.y / st.pz) * focal
+        const norm = Math.hypot(st.vx, st.vy) || 1
+        const tx = st.x - (st.vx / norm) * st.length
+        const ty = st.y - (st.vy / norm) * st.length
 
-        if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue
+        const grad = ctx.createLinearGradient(tx, ty, st.x, st.y)
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)')
+        grad.addColorStop(0.7, st.color)
+        grad.addColorStop(1, '#ffffff')
 
-        const depthRatio = 1 - st.z / MAX_Z
-        ctx.strokeStyle = st.temp
-        ctx.globalAlpha = Math.min(1, 0.14 + depthRatio * 0.92)
-        ctx.lineWidth = Math.max(0.55, st.size * (0.35 + depthRatio * 1.45))
+        ctx.globalAlpha = st.alpha
+        ctx.strokeStyle = grad
+        ctx.lineWidth = st.size
+        ctx.lineCap = 'round'
         ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(sx, sy)
+        ctx.moveTo(tx, ty)
+        ctx.lineTo(st.x, st.y)
         ctx.stroke()
+
+        // Bright head
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath()
+        ctx.arc(st.x, st.y, st.size * 0.9, 0, Math.PI * 2)
+        ctx.fill()
       }
       ctx.globalAlpha = 1
     }
@@ -161,15 +197,8 @@ export function HeroSpaceRace() {
   }, [])
 
   return (
-    <div
-      ref={containerRef}
-      className="relative h-full min-h-[340px] w-full overflow-hidden bg-[#04060c]"
-    >
-      <canvas
-        ref={canvasRef}
-        className="block h-full w-full"
-        aria-label="First-person warp view through deep space stars"
-      />
+    <div ref={containerRef} className="h-full w-full overflow-hidden">
+      <canvas ref={canvasRef} className="block h-full w-full" />
     </div>
   )
 }

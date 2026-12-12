@@ -40,11 +40,11 @@ export function HeroSection({
       <section id="overview" className="relative overflow-hidden border-b border-border">
         <div aria-hidden="true" className="absolute inset-0 z-0">
           <HeroSpaceRace />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04060c]/85 via-[#04060c]/55 to-[#04060c]/25" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04060c]/85 via-[#04060c]/55 to-[#04060c]/20" />
         </div>
 
-        <div className="relative z-10 px-5 py-16 sm:px-8 md:py-24 lg:px-12 lg:py-28">
-          <div className="w-full md:w-3/4">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-end">
+          <div className="w-full px-5 py-16 sm:px-8 md:w-1/2 md:py-24 md:pr-4 lg:py-28 lg:pl-12">
             <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-6xl lg:text-[4.75rem] lg:leading-[1.02]">
               <span className="hero-mask block">
                 <span data-gsap="hero-line" className="block">
@@ -156,6 +156,22 @@ export function HeroSection({
                 )}
               </div>
             </div>
+          </div>
+
+          <div className="relative flex w-full items-end justify-end md:w-1/2 md:self-end">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-6 rounded-full opacity-50 blur-3xl"
+              style={{
+                background:
+                  'radial-gradient(circle at 55% 45%, rgba(168,85,247,0.28), rgba(56,189,248,0.18) 55%, transparent 78%)',
+              }}
+            />
+            <img
+              src="/hero-illustration.png"
+              alt="Developer workspace illustration"
+              className="relative block h-auto w-full select-none object-contain object-bottom drop-shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
+            />
           </div>
         </div>
       </section>
