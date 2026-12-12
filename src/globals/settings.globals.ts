@@ -6,10 +6,10 @@ export const SettingsGlobals: GlobalConfig = {
     {
       name: 'profile',
       type: 'relationship',
-      relationTo: 'user-profile',
+      relationTo: 'users',
       hasMany: false,
       admin: {
-        description: 'Select the user profile to be used as default on the portfolio',
+        description: 'Select the user to be used as default on the portfolio',
       },
     },
     {

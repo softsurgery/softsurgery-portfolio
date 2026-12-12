@@ -4,11 +4,11 @@ import type {
   Certification,
   Project,
   Skill,
-  UserProfile,
+  User,
 } from '@/payload-types'
 
-export type ProfileExperience = NonNullable<UserProfile['experiences']>[number]
-export type ProfileEducation = NonNullable<UserProfile['educations']>[number]
+export type ProfileExperience = NonNullable<User['experiences']>[number]
+export type ProfileEducation = NonNullable<User['educations']>[number]
 
 export interface DisplayLimits {
   maxExperiences?: number | null
@@ -18,7 +18,7 @@ export interface DisplayLimits {
 }
 
 export interface PortfolioData {
-  profile: UserProfile | null
+  profile: User | null
   projects: Project[]
   experiences: ProfileExperience[]
   educations: ProfileEducation[]
@@ -60,23 +60,23 @@ export async function getPortfolioData(): Promise<PortfolioData> {
     depth: 4,
   })
 
-  let profile: UserProfile | null = null
+  let profile: User | null = null
   const settingsProfile = settings?.profile
   if (settingsProfile && typeof settingsProfile === 'object') {
-    profile = settingsProfile as UserProfile
+    profile = settingsProfile as User
   } else if (typeof settingsProfile === 'number') {
     profile = (await payload.findByID({
-      collection: 'user-profile',
+      collection: 'users',
       id: settingsProfile,
       depth: 3,
-    })) as UserProfile
+    })) as User
   } else {
     const firstProfile = await payload.find({
-      collection: 'user-profile',
+      collection: 'users',
       limit: 1,
       depth: 3,
     })
-    profile = (firstProfile.docs[0] as UserProfile) ?? null
+    profile = (firstProfile.docs[0] as User) ?? null
   }
 
   const linkedProjects = extractDocs<Project>(profile?.projects).filter((p) => !p.isHidden)

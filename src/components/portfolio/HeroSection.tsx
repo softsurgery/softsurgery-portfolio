@@ -5,13 +5,13 @@ import type gsap from 'gsap'
 import { ArrowUpRight, Github, Linkedin, Mail, Twitter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Skill, UserProfile } from '@/payload-types'
+import type { Skill, User } from '@/payload-types'
 import { HeroSpaceRace } from './HeroSpaceRace'
 import { SkillIcon } from './PortfolioPrimitives'
 import { CHIP_PALETTES, resolveIconUrl } from './portfolio-utils'
 
 interface HeroSectionProps {
-  profile?: UserProfile
+  profile?: User
   leadingName: string
   lastWord: string | null
   contactEmail?: string

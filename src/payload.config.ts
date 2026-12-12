@@ -11,7 +11,6 @@ import { Skills } from './collections/Skills'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
 import { Articles } from './collections/Articles'
-import { UserProfile } from './collections/UserProfile'
 import { storageAdapter } from './s3-adapter'
 import { SettingsGlobals } from './globals/settings.globals'
 
@@ -27,7 +26,6 @@ export default buildConfig({
   },
   collections: [
     Users,
-    UserProfile,
     Media,
     Skills,
     Certifcation,

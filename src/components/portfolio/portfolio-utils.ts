@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import type { Media, Project as ProjectDoc, Skill, UserProfile } from '@/payload-types'
+import type { Media, Project as ProjectDoc, Skill, User } from '@/payload-types'
 
 export const SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -32,12 +32,8 @@ export function getInitials(name?: string | null, fallback = 'PF'): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
-export function getContactEmail(profile?: UserProfile): string | undefined {
-  if (profile?.contactEmail) return profile.contactEmail
-  if (profile?.user && typeof profile.user === 'object') {
-    return profile.user.email
-  }
-  return undefined
+export function getContactEmail(profile?: User): string | undefined {
+  return profile?.contactEmail || profile?.email || undefined
 }
 
 export function getProjectImageUrl(project: ProjectDoc): string | undefined {

@@ -10,7 +10,7 @@ import type {
   Certification,
   Project as ProjectDoc,
   Skill,
-  UserProfile,
+  User,
 } from '@/payload-types'
 import { ContactSection } from './ContactSection'
 import { HeroSection } from './HeroSection'
@@ -24,7 +24,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 export interface HomeProps {
   className?: string
-  profile?: UserProfile
+  profile?: User
   projects?: ProjectDoc[]
   experiences?: ProfileExperience[]
   educations?: ProfileEducation[]
