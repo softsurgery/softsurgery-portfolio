@@ -42,7 +42,7 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'description',
-      type: 'text',
+      type: 'textarea',
     },
     {
       name: 'titles',
