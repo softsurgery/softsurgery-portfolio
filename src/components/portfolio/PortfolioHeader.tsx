@@ -31,7 +31,7 @@ export function PortfolioHeader({
   onScrollToSection,
 }: PortfolioHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 mx-[15px] h-[44px] border-b border-border bg-background/95 backdrop-blur-md lg:mx-0 lg:h-[50px] lg:px-[50px]">
+    <header className="sticky top-0 z-30 h-[44px] border-b border-border bg-background/95 backdrop-blur-md lg:h-[50px]">
       <div className="flex h-full items-center justify-between px-4 lg:px-7">
         <button
           onClick={() => onScrollToSection('overview')}

@@ -18,6 +18,7 @@ import { JourneySection } from './JourneySection'
 import { PortfolioHeader } from './PortfolioHeader'
 import { ProjectDialog, ProjectsSection } from './ProjectsSection'
 import { SkillsSection } from './SkillsSection'
+import { SplashScreen } from './SplashScreen'
 import { getContactEmail } from './portfolio-utils'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -291,47 +292,26 @@ export function Home({
         className,
       )}
     >
+      <SplashScreen displayName={displayName} />
+
       <div
         data-gsap="scroll-progress"
         className="fixed left-0 top-0 z-50 h-[2px] w-full origin-left scale-x-0 bg-signal"
         aria-hidden="true"
       />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 left-0 z-40 hidden w-[50px] bg-background lg:block"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 right-0 z-40 hidden w-[50px] bg-background lg:block"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 left-[50px] z-[41] hidden w-px bg-border lg:block"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 right-[50px] z-[41] hidden w-px bg-border lg:block"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 left-[15px] z-[41] w-px bg-border lg:hidden"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-y-0 right-[15px] z-[41] w-px bg-border lg:hidden"
-      />
+      <div className="px-[15px] sm:px-6">
+        <div className="container mx-auto border-x border-border">
+          <PortfolioHeader
+            handle={handle}
+            displayName={displayName}
+            contactEmail={contactEmail}
+            mobileNavOpen={mobileNavOpen}
+            onMobileNavOpenChange={setMobileNavOpen}
+            onScrollToSection={scrollToSection}
+          />
 
-      <PortfolioHeader
-        handle={handle}
-        displayName={displayName}
-        contactEmail={contactEmail}
-        mobileNavOpen={mobileNavOpen}
-        onMobileNavOpenChange={setMobileNavOpen}
-        onScrollToSection={scrollToSection}
-      />
-
-      <main className="mx-[15px] lg:mx-[50px]">
+          <main>
         <HeroSection
           profile={profile}
           leadingName={leadingName}
@@ -375,7 +355,9 @@ export function Home({
           </span>
           {profile?.location && <span>{profile.location}</span>}
         </footer>
-      </main>
+          </main>
+        </div>
+      </div>
 
       <ProjectDialog project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>
