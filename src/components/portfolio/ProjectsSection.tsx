@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react'
-import { AnimatePresence, motion, type PanInfo } from 'motion/react'
+import { motion, type PanInfo } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -32,21 +32,6 @@ interface ProjectsSectionProps {
   onSelectProject: (project: ProjectDoc) => void
 }
 
-const SLIDE_VARIANTS = {
-  enter: (direction: number) => ({
-    x: direction >= 0 ? 56 : -56,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction >= 0 ? -56 : 56,
-    opacity: 0,
-  }),
-}
-
 const AUTOPLAY_INTERVAL_MS = 6000
 
 export function ProjectsSection({
@@ -54,24 +39,22 @@ export function ProjectsSection({
   onSelectProject,
 }: ProjectsSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [direction, setDirection] = useState(1)
   const [isHovered, setIsHovered] = useState(false)
 
   const total = projects.length
   const safeIndex = total > 0 ? activeIndex % total : 0
 
   const goTo = useCallback(
-    (nextIndex: number, nextDirection?: number) => {
+    (nextIndex: number) => {
       if (total <= 1) return
       const normalized = ((nextIndex % total) + total) % total
-      setDirection(nextDirection ?? (nextIndex >= safeIndex ? 1 : -1))
       setActiveIndex(normalized)
     },
-    [safeIndex, total],
+    [total],
   )
 
-  const goNext = useCallback(() => goTo(safeIndex + 1, 1), [goTo, safeIndex])
-  const goPrev = useCallback(() => goTo(safeIndex - 1, -1), [goTo, safeIndex])
+  const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex])
+  const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex])
 
   useEffect(() => {
     if (total <= 1 || isHovered) return
@@ -128,37 +111,39 @@ export function ProjectsSection({
           onMouseLeave={() => setIsHovered(false)}
           className="relative overflow-hidden bg-background focus:outline-none"
         >
-          <AnimatePresence initial={false} custom={direction} mode="wait">
-            {currentProject && (() => {
-              const imageUrl = getProjectImageUrl(currentProject)
-              const stack = getProjectStack(currentProject)
-              const year = formatYear(currentProject.startDate)
-              const palette = CHIP_PALETTES[safeIndex % CHIP_PALETTES.length]
+          <motion.div
+            className={cn('flex', total > 1 && 'cursor-grab active:cursor-grabbing')}
+            animate={{ x: `-${safeIndex * 100}%` }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            drag={total > 1 ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.12}
+            onDragEnd={handleDragEnd}
+          >
+            {projects.map((project, index) => {
+              const imageUrl = getProjectImageUrl(project)
+              const stack = getProjectStack(project)
+              const year = formatYear(project.startDate)
+              const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
+              const isActive = index === safeIndex
 
               return (
-                <motion.article
-                  key={currentProject.id ?? safeIndex}
-                  custom={direction}
-                  variants={SLIDE_VARIANTS}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                  drag={total > 1 ? 'x' : false}
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.18}
-                  onDragEnd={handleDragEnd}
+                <article
+                  key={project.id ?? index}
+                  aria-hidden={!isActive}
+                  inert={!isActive ? true : undefined}
                   className={cn(
-                    'project-card group flex flex-col bg-background',
+                    'project-card group flex w-full shrink-0 flex-col bg-background',
                     imageUrl && 'md:grid md:min-h-[440px] md:grid-cols-[1.15fr_.85fr]',
-                    total > 1 && 'cursor-grab active:cursor-grabbing',
                   )}
                 >
                   {imageUrl && (
                     <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted md:aspect-auto md:border-b-0 md:border-r">
                       <img
                         src={imageUrl}
-                        alt={currentProject.title}
+                        alt={project.title}
+                        loading="eager"
+                        decoding="async"
                         draggable={false}
                         className="size-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
                       />
@@ -176,24 +161,24 @@ export function ProjectsSection({
                           palette.text,
                         )}
                       >
-                        {currentProject.status || 'Project'}
+                        {project.status || 'Project'}
                         {year && ` · ${year}`}
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
-                        {String(safeIndex + 1).padStart(2, '0')}
+                        {String(index + 1).padStart(2, '0')}
                       </span>
                     </div>
 
                     <div className="mt-5 flex items-center gap-3.5">
-                      <ProjectIcon project={currentProject} />
+                      <ProjectIcon project={project} />
                       <h3 className="text-2xl font-semibold tracking-tight">
-                        {currentProject.title}
+                        {project.title}
                       </h3>
                     </div>
 
-                    {currentProject.description && (
+                    {project.description && (
                       <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-muted-foreground">
-                        {currentProject.description}
+                        {project.description}
                       </p>
                     )}
 
@@ -220,12 +205,12 @@ export function ProjectsSection({
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => onSelectProject(currentProject)}
+                        onClick={() => onSelectProject(project)}
                         className="h-9 rounded-[3px] border-border px-3.5 text-xs font-medium"
                       >
                         Case study <ArrowUpRight className="ml-1 size-3.5" />
                       </Button>
-                      {currentProject.githubUrl && (
+                      {project.githubUrl && (
                         <Button
                           asChild
                           variant="ghost"
@@ -233,16 +218,16 @@ export function ProjectsSection({
                           className="size-9 rounded-[3px]"
                         >
                           <a
-                            href={currentProject.githubUrl}
+                            href={project.githubUrl}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`${currentProject.title} GitHub`}
+                            aria-label={`${project.title} GitHub`}
                           >
                             <Github className="size-4" />
                           </a>
                         </Button>
                       )}
-                      {currentProject.liveUrl && (
+                      {project.liveUrl && (
                         <Button
                           asChild
                           variant="ghost"
@@ -250,10 +235,10 @@ export function ProjectsSection({
                           className="size-9 rounded-[3px]"
                         >
                           <a
-                            href={currentProject.liveUrl}
+                            href={project.liveUrl}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`${currentProject.title} live URL`}
+                            aria-label={`${project.title} live URL`}
                           >
                             <ArrowUpRight className="size-4" />
                           </a>
@@ -261,10 +246,10 @@ export function ProjectsSection({
                       )}
                     </div>
                   </div>
-                </motion.article>
+                </article>
               )
-            })()}
-          </AnimatePresence>
+            })}
+          </motion.div>
 
           {total > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-card/50 px-5 py-3.5 sm:px-8 lg:px-12">
