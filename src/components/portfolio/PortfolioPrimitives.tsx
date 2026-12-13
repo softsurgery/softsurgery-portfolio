@@ -227,12 +227,8 @@ export function ShowMoreCard({
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         type="button"
         onClick={onToggle}
-        className="group relative flex w-full items-center justify-between gap-4 border border-dashed border-border bg-card p-6 text-left transition-colors hover:border-signal hover:bg-background sm:p-8"
+        className="group relative flex w-full items-center justify-between gap-4 bg-card p-6 text-left transition-colors hover:bg-background sm:p-8"
       >
-        <span
-          aria-hidden="true"
-          className="absolute -left-[25px] top-1/2 size-2.5 -translate-y-1/2 bg-signal sm:-left-[33px]"
-        />
         <span className="font-mono text-xs uppercase tracking-wider text-foreground">
           {title}
         </span>

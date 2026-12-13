@@ -195,25 +195,6 @@ export function Home({
           )
         })
 
-        const spine = document.querySelector<HTMLElement>('[data-gsap="timeline-spine"]')
-        if (spine) {
-          gsap.fromTo(
-            spine,
-            { scaleY: 0 },
-            {
-              scaleY: 1,
-              ease: 'none',
-              transformOrigin: 'top center',
-              scrollTrigger: {
-                trigger: '[data-gsap="timeline-list"]',
-                start: 'top 76%',
-                end: 'bottom 72%',
-                scrub: 0.35,
-              },
-            },
-          )
-        }
-
         gsap.utils.toArray<HTMLElement>('[data-gsap="exp-item"]').forEach((item) => {
           gsap.from(item, {
             x: -20,

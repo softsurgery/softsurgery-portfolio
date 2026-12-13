@@ -1,8 +1,9 @@
 'use client'
 
-import React from 'react'
-import { Award, Briefcase, GraduationCap } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Award, Briefcase, ChevronDown, GraduationCap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import type { ProfileEducation, ProfileExperience } from '@/lib/portfolio-data'
 import type { Certification } from '@/payload-types'
 import {
@@ -35,6 +36,20 @@ export function JourneySection({
 }: JourneySectionProps) {
   const experienceList = useExpandableList(experiences, maxExperiences)
   const certificationList = useExpandableList(certifications, maxCertifications)
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({})
+
+  const toggleDetails = (key: string) => {
+    setExpandedDetails((prev) => ({ ...prev, [key]: !prev[key] }))
+    requestAnimationFrame(() => ScrollTrigger.refresh())
+    window.setTimeout(() => ScrollTrigger.refresh(), 300)
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh()
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [experienceList.expanded])
 
   return (
     <section id="experience" className="border-b border-border">
@@ -47,17 +62,11 @@ export function JourneySection({
         />
       </div>
 
-      <div className="px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+      <div>
         {experiences.length === 0 ? (
           <EmptyState message="No experience entries in the database yet." />
         ) : (
-          <div data-gsap="timeline-list" className="relative pl-7 sm:pl-10">
-            <div
-              data-gsap="timeline-spine"
-              className="absolute bottom-2 left-[7px] top-2 w-px bg-signal sm:left-[11px]"
-              aria-hidden="true"
-            />
-            <div className="space-y-8">
+          <div className="grid gap-px bg-border">
               <AnimatePresence initial={false}>
                 {experienceList.visible.map((exp, index) => {
                   const period = `${formatYear(exp.startDate)} — ${exp.endDate ? formatYear(exp.endDate) : 'Present'}`
@@ -67,18 +76,19 @@ export function JourneySection({
                   const details = (exp.description || [])
                     .map((d) => d.text)
                     .filter((t): t is string => Boolean(t))
+                  const expKey = String(exp.id ?? `exp-${index}`)
+                  const hasMoreDetails = details.length > 2
+                  const isDetailsExpanded = Boolean(expandedDetails[expKey])
+                  const visibleDetails =
+                    hasMoreDetails && !isDetailsExpanded ? details.slice(0, 2) : details
 
                   return (
                     <motion.article
                       key={exp.id ?? `exp-${index}`}
                       data-gsap="exp-item"
                       {...getExpandMotionProps(index, experienceList.limit)}
-                      className="relative border border-border bg-card p-6 sm:p-8"
+                      className="bg-card p-6 transition-colors duration-300 hover:bg-background sm:p-8"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-[25px] top-8 size-2.5 bg-signal sm:-left-[33px]"
-                      />
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="bg-[#e6ebff] px-2.5 py-1 font-mono text-[11px] font-medium text-[#193ef9] dark:bg-[#2d4ff9]/20 dark:text-[#8aa2ff]">
                           {period}
@@ -111,14 +121,36 @@ export function JourneySection({
                         <p className="mt-4 text-sm font-medium text-signal">{exp.company}</p>
                       )}
                       {details.length > 0 && (
-                        <ul className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                          {details.map((line, i) => (
-                            <li key={i} className="flex gap-2.5">
-                              <span className="mt-2 size-1 shrink-0 bg-signal" />
-                              <span>{line}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="mt-4">
+                          <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+                            {visibleDetails.map((line, i) => (
+                              <li key={i} className="flex gap-2.5">
+                                <span className="mt-2 size-1 shrink-0 bg-signal" />
+                                <span>{line}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          {hasMoreDetails && (
+                            <button
+                              type="button"
+                              onClick={() => toggleDetails(expKey)}
+                              aria-expanded={isDetailsExpanded}
+                              className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-signal transition-colors hover:text-foreground"
+                            >
+                              <span>
+                                {isDetailsExpanded
+                                  ? 'Show less'
+                                  : `Show more (${details.length - 2} more)`}
+                              </span>
+                              <ChevronDown
+                                className={`size-3.5 transition-transform duration-200 ${
+                                  isDetailsExpanded ? 'rotate-180' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </motion.article>
                   )
@@ -131,7 +163,6 @@ export function JourneySection({
                 onToggle={experienceList.toggle}
                 variant="experience"
               />
-            </div>
           </div>
         )}
       </div>
