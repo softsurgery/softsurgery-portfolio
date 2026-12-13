@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Pause, Play } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import {
@@ -55,7 +55,6 @@ export function ProjectsSection({
 }: ProjectsSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState(1)
-  const [isPaused, setIsPaused] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
 
   const total = projects.length
@@ -75,13 +74,13 @@ export function ProjectsSection({
   const goPrev = useCallback(() => goTo(safeIndex - 1, -1), [goTo, safeIndex])
 
   useEffect(() => {
-    if (total <= 1 || isPaused || isHovered) return
+    if (total <= 1 || isHovered) return
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return
     }
     const timer = window.setInterval(goNext, AUTOPLAY_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [goNext, isHovered, isPaused, total])
+  }, [goNext, isHovered, total])
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (total <= 1) return
@@ -106,51 +105,13 @@ export function ProjectsSection({
 
   return (
     <section id="projects" className="border-b border-border">
-      <div className="flex flex-col gap-6 border-b border-border px-5 py-12 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12 lg:py-16">
+      <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
         <SectionHeader
           index="01"
           eyebrow="Selected Work"
           title="Projects & Platforms"
           description="Production systems, developer tools, and interfaces shipped from architecture to deployment."
         />
-
-        {total > 1 && (
-          <div className="flex items-center gap-2 self-start lg:self-end">
-            <span className="mr-2 font-mono text-xs tabular-nums text-muted-foreground">
-              {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={isPaused ? 'Resume project autoplay' : 'Pause project autoplay'}
-              className="size-9 rounded-[3px] border-border"
-            >
-              {isPaused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={goPrev}
-              aria-label="Previous project"
-              className="size-9 rounded-[3px] border-border"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={goNext}
-              aria-label="Next project"
-              className="size-9 rounded-[3px] border-border"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
-        )}
       </div>
 
       {total === 0 ? (
@@ -307,31 +268,55 @@ export function ProjectsSection({
 
           {total > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-card/50 px-5 py-3.5 sm:px-8 lg:px-12">
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Select project">
-                {projects.map((project, index) => {
-                  const isActive = index === safeIndex
-                  return (
-                    <button
-                      key={project.id ?? index}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Show project ${index + 1}: ${project.title}`}
-                      onClick={() => goTo(index)}
-                      className={cn(
-                        'h-1.5 rounded-full transition-all duration-300',
-                        isActive
-                          ? 'w-8 bg-signal'
-                          : 'w-2.5 bg-border hover:bg-muted-foreground/50',
-                      )}
-                    />
-                  )
-                })}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Select project">
+                  {projects.map((project, index) => {
+                    const isActive = index === safeIndex
+                    return (
+                      <button
+                        key={project.id ?? index}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Show project ${index + 1}: ${project.title}`}
+                        onClick={() => goTo(index)}
+                        className={cn(
+                          'h-1.5 rounded-full transition-all duration-300',
+                          isActive
+                            ? 'w-8 bg-signal'
+                            : 'w-2.5 bg-border hover:bg-muted-foreground/50',
+                        )}
+                      />
+                    )
+                  })}
+                </div>
+                <span className="hidden truncate font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">
+                  {currentProject?.title}
+                </span>
               </div>
 
-              <span className="truncate font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                {currentProject?.title}
-              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={goPrev}
+                  aria-label="Previous project"
+                  className="size-9 rounded-[3px] border-border"
+                >
+                  <ChevronLeft className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={goNext}
+                  aria-label="Next project"
+                  className="size-9 rounded-[3px] border-border"
+                >
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
             </div>
           )}
         </div>
