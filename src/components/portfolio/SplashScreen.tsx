@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,20 @@ export function SplashScreen({ displayName, onComplete, className }: SplashScree
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const dismissedRef = useRef(false)
   const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    if (!visible) return
+    const html = document.documentElement
+    const body = document.body
+    const prevHtmlOverflow = html.style.overflow
+    const prevBodyOverflow = body.style.overflow
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    return () => {
+      html.style.overflow = prevHtmlOverflow
+      body.style.overflow = prevBodyOverflow
+    }
+  }, [visible])
 
   const finish = useCallback(() => {
     if (dismissedRef.current) return
