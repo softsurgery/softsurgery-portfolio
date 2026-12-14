@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { ExternalLink, Github, Calendar, Code2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 
 interface ProjectDetailsProps {
   project: Project
@@ -53,10 +54,10 @@ export const ProjectDetails = ({ project }: ProjectDetailsProps) => {
       {images.length > 0 && (
         <div className="space-y-4">
           <div className="relative overflow-hidden rounded-lg bg-muted h-96 border w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <ImageWithLoader
               src={selectedImage?.url || '/project-card-placeholder.jpg'}
               alt={project.title}
+              containerClassName="size-full"
               className="w-full h-full object-cover"
             />
           </div>
@@ -75,10 +76,11 @@ export const ProjectDetails = ({ project }: ProjectDetailsProps) => {
                       : 'border-border hover:border-primary/50',
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ImageWithLoader
                     src={image.url || '/project-card-placeholder.jpg'}
                     alt={`${project.title} thumbnail ${idx + 1}`}
+                    containerClassName="size-full"
+                    spinnerSize="small"
                     className="h-full w-full object-cover"
                   />
                 </button>

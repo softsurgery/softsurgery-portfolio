@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react'
 import { motion, type PanInfo } from 'motion/react'
 import { Button } from '@/components/ui/button'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 import {
   Dialog,
   DialogContent,
@@ -139,12 +140,13 @@ export function ProjectsSection({
                 >
                   {imageUrl && (
                     <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted md:aspect-auto md:border-b-0 md:border-r">
-                      <img
+                      <ImageWithLoader
                         src={imageUrl}
                         alt={project.title}
                         loading="eager"
                         decoding="async"
                         draggable={false}
+                        containerClassName="size-full"
                         className="size-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
                       />
                       <div className="bg-image-shade absolute inset-0" />
@@ -346,10 +348,11 @@ export function ProjectDialog({
 
             {imageUrl && (
               <div className="border-b border-border bg-panel p-4">
-                <img
+                <ImageWithLoader
                   src={imageUrl}
                   alt={project.title}
-                  className="aspect-[16/9] w-full border border-border object-cover object-top"
+                  containerClassName="aspect-[16/9] w-full"
+                  className="size-full border border-border object-cover object-top"
                 />
               </div>
             )}

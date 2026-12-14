@@ -4,6 +4,7 @@ import React from 'react'
 import type gsap from 'gsap'
 import { ArrowUpRight, Github, Linkedin, Mail, Twitter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 import { cn } from '@/lib/utils'
 import type { Skill, User } from '@/payload-types'
 import { HeroSpaceRace } from './HeroSpaceRace'
@@ -167,9 +168,10 @@ export function HeroSection({
                   'radial-gradient(circle at 55% 45%, rgba(168,85,247,0.28), rgba(56,189,248,0.18) 55%, transparent 78%)',
               }}
             />
-            <img
+            <ImageWithLoader
               src="/hero-illustration.png"
               alt="Developer workspace illustration"
+              containerClassName="w-full"
               className="relative block h-auto w-full select-none object-contain object-bottom drop-shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
             />
           </div>

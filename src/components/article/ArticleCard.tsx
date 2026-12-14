@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowUpRight, Calendar, FileText } from 'lucide-react'
 import { Article, Media } from '@/payload-types'
 import Link from 'next/link'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 
 interface ArticleCardProps {
   article: Article
@@ -38,10 +39,10 @@ export const ArticleCard = ({ article, className }: ArticleCardProps) => {
       >
         <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden border-b border-border bg-panel md:aspect-auto md:w-72 md:border-b-0 md:border-r lg:w-80">
           {coverImage?.url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <ImageWithLoader
               src={coverImage.url}
               alt={coverImage.alt || article.title}
+              containerClassName="size-full"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (

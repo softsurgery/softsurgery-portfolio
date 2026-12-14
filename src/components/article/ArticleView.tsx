@@ -9,6 +9,7 @@ import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexic
 import type { DefaultNodeTypes, SerializedBlockNode } from '@payloadcms/richtext-lexical'
 import { ArticlesShell } from './ArticlesShell'
 import { CodeBlockView } from './CodeBlockView'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 
 interface CodeBlockFields {
   code?: string
@@ -150,11 +151,11 @@ export const ArticleView = async ({ slug, className }: ArticleViewProps) => {
         >
           {coverImage?.url && (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ImageWithLoader
                 src={coverImage.url}
                 alt={coverImage.alt || article.title}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                containerClassName="pointer-events-none absolute inset-0"
+                className="h-full w-full object-cover opacity-35"
               />
               <div
                 aria-hidden="true"

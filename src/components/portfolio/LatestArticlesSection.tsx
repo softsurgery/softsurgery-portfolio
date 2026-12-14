@@ -4,6 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Calendar, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 import { cn } from '@/lib/utils'
 import type { Article, Media } from '@/payload-types'
 import { SectionHeader } from './PortfolioPrimitives'
@@ -72,10 +73,10 @@ export function LatestArticlesSection({
               <Link href={`/articles/${article.slug}`} className="flex h-full flex-col">
                 <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-panel">
                   {coverImage?.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ImageWithLoader
                       src={coverImage.url}
                       alt={coverImage.alt || article.title}
+                      containerClassName="size-full"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
