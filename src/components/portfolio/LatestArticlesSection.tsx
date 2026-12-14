@@ -11,6 +11,7 @@ import { CHIP_PALETTES } from './portfolio-utils'
 
 interface LatestArticlesSectionProps {
   articles: Article[]
+  pinnedArticles?: Article[]
 }
 
 function formatPublishedDate(dateStr?: string | null): string | null {
@@ -24,10 +25,13 @@ function formatPublishedDate(dateStr?: string | null): string | null {
   })
 }
 
-export function LatestArticlesSection({ articles }: LatestArticlesSectionProps) {
-  const latest = articles.slice(0, 3)
+export function LatestArticlesSection({
+  articles,
+  pinnedArticles = [],
+}: LatestArticlesSectionProps) {
+  const displayedArticles = pinnedArticles.length > 0 ? pinnedArticles : articles.slice(0, 3)
 
-  if (latest.length === 0) return null
+  if (displayedArticles.length === 0) return null
 
   return (
     <section id="articles" className="border-b border-border">
@@ -35,8 +39,8 @@ export function LatestArticlesSection({ articles }: LatestArticlesSectionProps) 
         <SectionHeader
           index="04"
           eyebrow="Writing"
-          title="Latest Articles"
-          description="Recent essays and engineering notes."
+          title="Pinned Articles"
+          description="Featured essays and engineering notes."
         />
         <Button
           asChild
@@ -51,7 +55,7 @@ export function LatestArticlesSection({ articles }: LatestArticlesSectionProps) 
       </div>
 
       <div className="grid grid-cols-1 gap-px bg-border md:grid-cols-3">
-        {latest.map((article) => {
+        {displayedArticles.map((article) => {
           const coverImage =
             typeof article.coverImage === 'object' && article.coverImage !== null
               ? (article.coverImage as Media)

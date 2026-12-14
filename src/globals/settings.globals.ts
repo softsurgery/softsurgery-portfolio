@@ -52,5 +52,14 @@ export const SettingsGlobals: GlobalConfig = {
         description: 'Maximum number of articles shown in the home section before a "Show more" button appears (empty = show all).',
       },
     },
+    {
+      name: 'pinnedArticles',
+      type: 'relationship',
+      relationTo: 'articles',
+      hasMany: true,
+      admin: {
+        description: 'Select articles to pin on the home page (empty = fall back to latest published articles).',
+      },
+    },
   ],
 }

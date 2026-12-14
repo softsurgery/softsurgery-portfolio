@@ -34,6 +34,7 @@ export interface HomeProps {
   certifications?: Certification[]
   skills?: Skill[]
   articles?: Article[]
+  pinnedArticles?: Article[]
   limits?: DisplayLimits
   pending?: boolean
 }
@@ -47,6 +48,7 @@ export function Home({
   certifications = [],
   skills = [],
   articles = [],
+  pinnedArticles = [],
   limits,
 }: HomeProps) {
   const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
@@ -326,7 +328,7 @@ export function Home({
 
         <SkillsSection specificSkills={specificSkills} maxSkills={limits?.maxSkills} />
 
-        <LatestArticlesSection articles={articles} />
+        <LatestArticlesSection articles={articles} pinnedArticles={pinnedArticles} />
 
         <ContactSection
           displayName={displayName}

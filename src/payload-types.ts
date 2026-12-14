@@ -759,6 +759,10 @@ export interface Setting {
    * Maximum number of articles shown in the home section before a "Show more" button appears (empty = show all).
    */
   maxArticles?: number | null;
+  /**
+   * Select articles to pin on the home page (empty = fall back to latest published articles).
+   */
+  pinnedArticles?: (number | Article)[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -773,6 +777,7 @@ export interface SettingsSelect<T extends boolean = true> {
   maxSkills?: T;
   maxCertifications?: T;
   maxArticles?: T;
+  pinnedArticles?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

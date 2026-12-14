@@ -43,11 +43,6 @@ export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => 
         className="flex flex-col justify-between gap-6 border-b border-border px-5 py-12 sm:px-8 lg:flex-row lg:items-end lg:px-12 lg:py-16"
       >
         <div>
-          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-signal">
-            <span>01</span>
-            <span>/</span>
-            <span>Writing</span>
-          </div>
           <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Articles</h1>
           <p className="mt-3 text-base text-muted-foreground">
             {query.trim()

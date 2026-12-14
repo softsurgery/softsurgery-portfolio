@@ -27,6 +27,7 @@ export interface PortfolioData {
   certifications: Certification[]
   skills: Skill[]
   articles: Article[]
+  pinnedArticles: Article[]
   limits: DisplayLimits
 }
 
@@ -87,6 +88,9 @@ export async function getPortfolioData(): Promise<PortfolioData> {
   const educations = profile?.educations ?? []
   const linkedCertifications = extractDocs<Certification>(profile?.certifications)
   const linkedSkills = extractDocs<Skill>(profile?.skills)
+  const pinnedArticles = extractDocs<Article>(settings?.pinnedArticles).filter(
+    (article) => article.status === 'published',
+  )
 
   const [projectsRes, certificationsRes, skillsRes, articlesRes] = await Promise.all([
     linkedProjects.length > 0
@@ -132,6 +136,7 @@ export async function getPortfolioData(): Promise<PortfolioData> {
       : linkedCertifications,
     skills: skillsRes ? (skillsRes.docs as Skill[]) : linkedSkills,
     articles: articlesRes.docs as Article[],
+    pinnedArticles,
     limits: {
       maxExperiences: settings?.maxExperiences ?? null,
       maxProjects: settings?.maxProjects ?? null,
