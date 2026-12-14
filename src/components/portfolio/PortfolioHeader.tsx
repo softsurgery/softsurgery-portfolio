@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 import { ArrowUpRight, ChevronRight, Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,23 +43,39 @@ export function PortfolioHeader({
         </button>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary navigation">
-          {SECTIONS.map((section) => (
-            <button
-              key={section.id}
-              onClick={() => onScrollToSection(section.id)}
-              className="brik-nav-flip cursor-pointer text-[13px] font-medium text-foreground/85 transition-colors hover:text-signal"
-            >
-              {section.label.split('').map((char, idx) => (
-                <span
-                  key={idx}
-                  className="brik-nav-flip-letter"
-                  style={{ animationDelay: `${idx * 32}ms` }}
+          {SECTIONS.map((section) => {
+            const letters = section.label.split('').map((char, idx) => (
+              <span
+                key={idx}
+                className="brik-nav-flip-letter"
+                style={{ animationDelay: `${idx * 32}ms` }}
+              >
+                {char}
+              </span>
+            ))
+
+            if (section.href) {
+              return (
+                <Link
+                  key={section.id}
+                  href={section.href}
+                  className="brik-nav-flip cursor-pointer text-[13px] font-medium text-foreground/85 transition-colors hover:text-signal"
                 >
-                  {char}
-                </span>
-              ))}
-            </button>
-          ))}
+                  {letters}
+                </Link>
+              )
+            }
+
+            return (
+              <button
+                key={section.id}
+                onClick={() => onScrollToSection(section.id)}
+                className="brik-nav-flip cursor-pointer text-[13px] font-medium text-foreground/85 transition-colors hover:text-signal"
+              >
+                {letters}
+              </button>
+            )
+          })}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -90,16 +107,28 @@ export function PortfolioHeader({
                 <SheetDescription>Portfolio navigation</SheetDescription>
               </SheetHeader>
               <div className="mt-8 grid gap-1 border-t border-border pt-4">
-                {SECTIONS.map((section) => (
-                  <button
-                    key={section.id}
-                    onClick={() => onScrollToSection(section.id)}
-                    className="flex items-center justify-between border-b border-border py-3 text-left text-sm font-medium hover:text-signal"
-                  >
-                    <span>{section.label}</span>
-                    <ChevronRight className="size-4 text-muted-foreground" />
-                  </button>
-                ))}
+                {SECTIONS.map((section) =>
+                  section.href ? (
+                    <Link
+                      key={section.id}
+                      href={section.href}
+                      onClick={() => onMobileNavOpenChange(false)}
+                      className="flex items-center justify-between border-b border-border py-3 text-left text-sm font-medium hover:text-signal"
+                    >
+                      <span>{section.label}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </Link>
+                  ) : (
+                    <button
+                      key={section.id}
+                      onClick={() => onScrollToSection(section.id)}
+                      className="flex items-center justify-between border-b border-border py-3 text-left text-sm font-medium hover:text-signal"
+                    >
+                      <span>{section.label}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </button>
+                  ),
+                )}
               </div>
             </SheetContent>
           </Sheet>

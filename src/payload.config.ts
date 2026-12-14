@@ -1,5 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { BlocksFeature, CodeBlock, lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -33,7 +33,36 @@ export default buildConfig({
     Articles,
   ],
   globals: [SettingsGlobals],
-  editor: lexicalEditor(),
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      BlocksFeature({
+        blocks: [
+          CodeBlock({
+            defaultLanguage: 'typescript',
+            languages: {
+              typescript: 'TypeScript',
+              tsx: 'TSX',
+              javascript: 'JavaScript',
+              jsx: 'JSX',
+              php: 'PHP',
+              python: 'Python',
+              bash: 'Bash / Shell',
+              json: 'JSON',
+              css: 'CSS',
+              html: 'HTML',
+              sql: 'SQL',
+              go: 'Go',
+              rust: 'Rust',
+              yaml: 'YAML',
+              markdown: 'Markdown',
+              plaintext: 'Plain Text',
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

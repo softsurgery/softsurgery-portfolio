@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import type {
+  Article,
   Certification,
   Project,
   Skill,
@@ -15,6 +16,7 @@ export interface DisplayLimits {
   maxProjects?: number | null
   maxSkills?: number | null
   maxCertifications?: number | null
+  maxArticles?: number | null
 }
 
 export interface PortfolioData {
@@ -24,6 +26,7 @@ export interface PortfolioData {
   educations: ProfileEducation[]
   certifications: Certification[]
   skills: Skill[]
+  articles: Article[]
   limits: DisplayLimits
 }
 
@@ -85,7 +88,7 @@ export async function getPortfolioData(): Promise<PortfolioData> {
   const linkedCertifications = extractDocs<Certification>(profile?.certifications)
   const linkedSkills = extractDocs<Skill>(profile?.skills)
 
-  const [projectsRes, certificationsRes, skillsRes] = await Promise.all([
+  const [projectsRes, certificationsRes, skillsRes, articlesRes] = await Promise.all([
     linkedProjects.length > 0
       ? Promise.resolve(null)
       : payload.find({
@@ -110,6 +113,13 @@ export async function getPortfolioData(): Promise<PortfolioData> {
           limit: 200,
           depth: 1,
         }),
+    payload.find({
+      collection: 'articles',
+      where: { status: { equals: 'published' } },
+      sort: '-publishedAt',
+      limit: 50,
+      depth: 1,
+    }),
   ])
 
   return {
@@ -121,11 +131,13 @@ export async function getPortfolioData(): Promise<PortfolioData> {
       ? (certificationsRes.docs as Certification[])
       : linkedCertifications,
     skills: skillsRes ? (skillsRes.docs as Skill[]) : linkedSkills,
+    articles: articlesRes.docs as Article[],
     limits: {
       maxExperiences: settings?.maxExperiences ?? null,
       maxProjects: settings?.maxProjects ?? null,
       maxSkills: settings?.maxSkills ?? null,
       maxCertifications: settings?.maxCertifications ?? null,
+      maxArticles: settings?.maxArticles ?? null,
     },
   }
 }

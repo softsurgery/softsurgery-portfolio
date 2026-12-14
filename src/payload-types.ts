@@ -374,7 +374,7 @@ export interface Article {
   id: number;
   title: string;
   /**
-   * URL-friendly identifier (e.g. my-first-article)
+   * URL-friendly identifier (auto-generated from title if left blank)
    */
   slug: string;
   excerpt?: string | null;
@@ -755,6 +755,10 @@ export interface Setting {
    * Maximum number of certifications shown before a "Show more" button appears (empty = show all).
    */
   maxCertifications?: number | null;
+  /**
+   * Maximum number of articles shown in the home section before a "Show more" button appears (empty = show all).
+   */
+  maxArticles?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -768,6 +772,7 @@ export interface SettingsSelect<T extends boolean = true> {
   maxProjects?: T;
   maxSkills?: T;
   maxCertifications?: T;
+  maxArticles?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

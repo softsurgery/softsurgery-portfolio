@@ -44,5 +44,13 @@ export const SettingsGlobals: GlobalConfig = {
         description: 'Maximum number of certifications shown before a "Show more" button appears (empty = show all).',
       },
     },
+    {
+      name: 'maxArticles',
+      type: 'number',
+      min: 1,
+      admin: {
+        description: 'Maximum number of articles shown in the home section before a "Show more" button appears (empty = show all).',
+      },
+    },
   ],
 }

@@ -15,6 +15,7 @@ export default async function HomePage() {
       educations={data.educations}
       certifications={data.certifications}
       skills={data.skills}
+      articles={data.articles}
       limits={data.limits}
       pending={!data.profile}
     />

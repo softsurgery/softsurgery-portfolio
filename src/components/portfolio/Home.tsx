@@ -7,12 +7,14 @@ import { useGSAP } from '@gsap/react'
 import { cn } from '@/lib/utils'
 import type { DisplayLimits, ProfileEducation, ProfileExperience } from '@/lib/portfolio-data'
 import type {
+  Article,
   Certification,
   Project as ProjectDoc,
   Skill,
   User,
 } from '@/payload-types'
 import { ContactSection } from './ContactSection'
+import { LatestArticlesSection } from './LatestArticlesSection'
 import { HeroSection } from './HeroSection'
 import { JourneySection } from './JourneySection'
 import { PortfolioHeader } from './PortfolioHeader'
@@ -31,6 +33,7 @@ export interface HomeProps {
   educations?: ProfileEducation[]
   certifications?: Certification[]
   skills?: Skill[]
+  articles?: Article[]
   limits?: DisplayLimits
   pending?: boolean
 }
@@ -43,6 +46,7 @@ export function Home({
   educations = [],
   certifications = [],
   skills = [],
+  articles = [],
   limits,
 }: HomeProps) {
   const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
@@ -321,6 +325,8 @@ export function Home({
         />
 
         <SkillsSection specificSkills={specificSkills} maxSkills={limits?.maxSkills} />
+
+        <LatestArticlesSection articles={articles} />
 
         <ContactSection
           displayName={displayName}

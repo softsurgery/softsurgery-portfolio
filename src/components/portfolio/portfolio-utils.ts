@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import type { Media, Project as ProjectDoc, Skill, User } from '@/payload-types'
 
-export const SECTIONS = [
+export const SECTIONS: readonly { id: string; label: string; href?: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'projects', label: 'Work' },
   { id: 'experience', label: 'Journey' },
   { id: 'skills', label: 'Capabilities' },
+  { id: 'articles', label: 'Articles', href: '/articles' },
   { id: 'contact', label: 'Contact' },
-] as const
+]
 
 export const CHIP_PALETTES = [
   { bg: 'bg-[#ffe5f7] dark:bg-[#f955b2]/15', border: 'border-[#f955b2]/45', text: 'text-[#a10e64] dark:text-[#ff8ed0]' },
