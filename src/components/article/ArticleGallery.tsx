@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Article } from '@/payload-types'
 import { ArticleCard } from './ArticleCard'
 import { FileText, Search, X } from 'lucide-react'
+import { useDebounce } from '@/hooks/useDebounce'
 
 interface ArticleGalleryProps {
   articles: Article[]
@@ -13,9 +14,10 @@ interface ArticleGalleryProps {
 
 export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => {
   const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounce(query, 250)
 
   const filteredArticles = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = debouncedQuery.trim().toLowerCase()
     if (!q) return articles
 
     return articles.filter((article) => {
@@ -24,7 +26,7 @@ export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => 
       const tagMatch = article.tags?.some((t) => t.tag?.toLowerCase().includes(q))
       return Boolean(titleMatch || excerptMatch || tagMatch)
     })
-  }, [articles, query])
+  }, [articles, debouncedQuery])
 
   if (articles.length === 0) {
     return (
@@ -40,12 +42,12 @@ export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => 
     <div className={cn(className)}>
       <div
         data-gsap="articles-head"
-        className="flex flex-col justify-between gap-6 border-b border-border px-5 py-12 sm:px-8 lg:flex-row lg:items-end lg:px-12 lg:py-16"
+        className="flex flex-col justify-between gap-4 border-b border-border px-5 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:px-12 lg:py-9"
       >
         <div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Articles</h1>
-          <p className="mt-3 text-base text-muted-foreground">
-            {query.trim()
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Articles</h1>
+          <p className="mt-1.5 text-base text-muted-foreground">
+            {debouncedQuery.trim()
               ? `${filteredArticles.length} of ${articles.length} article${articles.length !== 1 ? 's' : ''}`
               : `${articles.length} article${articles.length !== 1 ? 's' : ''} published`}
           </p>
@@ -82,7 +84,7 @@ export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => 
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <h3 className="text-lg font-medium text-foreground">No matching articles</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            No articles matched &ldquo;{query.trim()}&rdquo;.
+            No articles matched &ldquo;{debouncedQuery.trim()}&rdquo;.
           </p>
           <button
             type="button"
@@ -93,7 +95,7 @@ export const ArticleGallery = ({ articles, className }: ArticleGalleryProps) => 
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+        <div className="grid gap-px border-b border-border bg-border">
           {filteredArticles.map((article) => (
             <div key={article.id} data-gsap="article-card">
               <ArticleCard article={article} />

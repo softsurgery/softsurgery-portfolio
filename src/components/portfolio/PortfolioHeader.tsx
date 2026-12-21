@@ -101,12 +101,12 @@ export function PortfolioHeader({
                 <Menu className="size-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent className="border-border bg-background">
-              <SheetHeader>
+            <SheetContent className="border-border bg-background p-5 sm:p-6">
+              <SheetHeader className="p-0">
                 <SheetTitle>{displayName}</SheetTitle>
                 <SheetDescription>Portfolio navigation</SheetDescription>
               </SheetHeader>
-              <div className="mt-8 grid gap-1 border-t border-border pt-4">
+              <div className="grid gap-1 border-t border-border pt-3">
                 {SECTIONS.map((section) =>
                   section.href ? (
                     <Link

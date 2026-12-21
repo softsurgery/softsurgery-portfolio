@@ -33,7 +33,7 @@ export const ArticleCard = ({ article, className }: ArticleCardProps) => {
     <Link href={`/articles/${article.slug}`} className="block">
       <article
         className={cn(
-          'group flex flex-col overflow-hidden border border-border bg-card transition-all duration-300 hover:border-signal/60 hover:bg-background md:flex-row',
+          'group flex flex-col overflow-hidden bg-card transition-colors duration-300 hover:bg-background md:flex-row',
           className,
         )}
       >

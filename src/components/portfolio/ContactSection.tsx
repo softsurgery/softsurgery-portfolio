@@ -45,7 +45,7 @@ export function ContactSection({
         <div className="grid lg:grid-cols-2">
           <div className="border-b border-border px-5 py-12 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-16">
             <span className="font-mono text-xs uppercase tracking-wider text-signal">
-              04 / Contact
+              05 / Contact
             </span>
             <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
               Let&apos;s build something remarkable.
