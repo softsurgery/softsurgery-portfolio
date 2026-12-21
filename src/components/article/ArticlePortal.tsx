@@ -1,7 +1,8 @@
 import { getPayload } from 'payload'
 import config from '@/payload.config'
+import { getPortfolioData } from '@/lib/portfolio-data'
 import { ArticleGallery } from './ArticleGallery'
-import { cn } from '@/lib/utils'
+import { ArticlesShell } from './ArticlesShell'
 
 interface ArticlePortalProps {
   className?: string
@@ -11,16 +12,19 @@ export const ArticlePortal = async ({ className }: ArticlePortalProps) => {
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
 
-  const { docs: articles } = await payload.find({
-    collection: 'articles',
-    where: { status: { equals: 'published' } },
-    depth: 1,
-    sort: '-publishedAt',
-  })
+  const [{ docs: articles }, { profile }] = await Promise.all([
+    payload.find({
+      collection: 'articles',
+      where: { status: { equals: 'published' } },
+      depth: 1,
+      sort: '-publishedAt',
+    }),
+    getPortfolioData(),
+  ])
 
   return (
-    <div className={cn('container mx-auto px-4 py-8', className)}>
+    <ArticlesShell profile={profile} className={className} animateKey={articles.length}>
       <ArticleGallery articles={articles} />
-    </div>
+    </ArticlesShell>
   )
 }

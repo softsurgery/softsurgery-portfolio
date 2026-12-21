@@ -1,14 +1,14 @@
 'use client'
 
 import React from 'react'
-import { Experience } from '@/payload-types'
+import { ProfileExperience } from '@/lib/portfolio-data'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { format } from 'date-fns'
 
 interface ExperienceEntryProps {
-  job: Experience
+  job: ProfileExperience
   isExpanded: boolean
   onToggle: () => void
 }

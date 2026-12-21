@@ -1,5 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { BlocksFeature, CodeBlock, lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -8,12 +8,9 @@ import sharp from 'sharp'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Skills } from './collections/Skills'
-import { Experiences } from './collections/Experiences'
-import { Education } from './collections/Educations'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
 import { Articles } from './collections/Articles'
-import { UserProfile } from './collections/UserProfile'
 import { storageAdapter } from './s3-adapter'
 import { SettingsGlobals } from './globals/settings.globals'
 
@@ -29,17 +26,43 @@ export default buildConfig({
   },
   collections: [
     Users,
-    UserProfile,
     Media,
     Skills,
-    Experiences,
-    Education,
     Certifcation,
     Projects,
     Articles,
   ],
   globals: [SettingsGlobals],
-  editor: lexicalEditor(),
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      BlocksFeature({
+        blocks: [
+          CodeBlock({
+            defaultLanguage: 'typescript',
+            languages: {
+              typescript: 'TypeScript',
+              tsx: 'TSX',
+              javascript: 'JavaScript',
+              jsx: 'JSX',
+              php: 'PHP',
+              python: 'Python',
+              bash: 'Bash / Shell',
+              json: 'JSON',
+              css: 'CSS',
+              html: 'HTML',
+              sql: 'SQL',
+              go: 'Go',
+              rust: 'Rust',
+              yaml: 'YAML',
+              markdown: 'Markdown',
+              plaintext: 'Plain Text',
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
@@ -49,9 +72,6 @@ export default buildConfig({
       min: 0,
       max: 5,
       connectionString: process.env.DATABASE_URL || '',
-      ssl: {
-        rejectUnauthorized: false,
-      },
     },
   }),
   sharp,

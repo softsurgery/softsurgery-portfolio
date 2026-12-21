@@ -71,6 +71,36 @@ export const Projects: CollectionConfig = {
       type: 'textarea',
     },
     {
+      name: 'icon',
+      type: 'text',
+      admin: {
+        description: 'Icon URL for light mode (e.g. Devicon, Simple Icons, or Iconify SVG URL)',
+      },
+    },
+    {
+      name: 'iconMedia',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Optional icon media file in RustFS bucket',
+      },
+    },
+    {
+      name: 'darkIcon',
+      type: 'text',
+      admin: {
+        description: 'Optional icon URL for dark mode (used when the primary icon is dark/monochrome)',
+      },
+    },
+    {
+      name: 'darkIconMedia',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Optional dark mode icon media file in RustFS bucket',
+      },
+    },
+    {
       name: 'image',
       type: 'upload',
       relationTo: 'media',

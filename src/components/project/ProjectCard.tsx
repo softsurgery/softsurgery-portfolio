@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ExternalLink, Github, Calendar } from 'lucide-react'
 import { Media, Project, Skill } from '@/payload-types'
 import { useRouter } from 'next/navigation'
+import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 
 const statusColors: Record<string, string> = {
   'in-progress': 'bg-blue-500/50 text-foreground border-blue-500',
@@ -56,10 +57,10 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
     >
       {/* Project Image */}
       <div className="relative h-48 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ImageWithLoader
           src={imageUrl || '/project-card-placeholder.jpg'}
           alt={project.title}
+          containerClassName="size-full"
           className={cn(
             'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105',
             !imageUrl && 'dark:invert',

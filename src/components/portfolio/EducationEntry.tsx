@@ -1,11 +1,12 @@
 import React from 'react'
-import { Education, Skill } from '@/payload-types'
+import { ProfileEducation } from '@/lib/portfolio-data'
+import { Skill } from '@/payload-types'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { format } from 'date-fns'
 
 interface EducationEntryProps {
-  education: Education
+  education: ProfileEducation
 }
 
 export const EducationEntry = ({ education }: EducationEntryProps) => {

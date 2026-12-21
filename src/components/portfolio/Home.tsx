@@ -1,250 +1,354 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useGSAP } from '@gsap/react'
 import { cn } from '@/lib/utils'
-import { Button } from '../ui/button'
-import { Code, Coffee, Github, Linkedin, Mail, Zap } from 'lucide-react'
-import { AvatarGroup } from '@/components/ui/avatar-group'
-import { TwitterLogoIcon } from '@radix-ui/react-icons'
-import { Certification, Education, Experience, Media, User, UserProfile } from '@/payload-types'
-import { ExperienceEntry } from './ExperienceEntry'
-import { EducationEntry } from './EducationEntry'
-import { CertificationEntry } from './CertificationEntry'
-import { ReadyToCollaborate } from './ReadyToCallaborate'
-import { KPIEntry } from './KPIEntry'
+import type { DisplayLimits, ProfileEducation, ProfileExperience } from '@/lib/portfolio-data'
+import type {
+  Article,
+  Certification,
+  Project as ProjectDoc,
+  Skill,
+  User,
+} from '@/payload-types'
+import { ContactSection } from './ContactSection'
+import { LatestArticlesSection } from './LatestArticlesSection'
+import { HeroSection } from './HeroSection'
+import { JourneySection } from './JourneySection'
+import { PortfolioHeader } from './PortfolioHeader'
+import { ProjectDialog, ProjectsSection } from './ProjectsSection'
+import { SkillsSection } from './SkillsSection'
+import { SplashScreen } from './SplashScreen'
+import { getContactEmail } from './portfolio-utils'
 
-interface HomeProps {
+gsap.registerPlugin(ScrollTrigger, useGSAP)
+
+export interface HomeProps {
   className?: string
-  profile: UserProfile
-  pending: boolean
+  profile?: User
+  projects?: ProjectDoc[]
+  experiences?: ProfileExperience[]
+  educations?: ProfileEducation[]
+  certifications?: Certification[]
+  skills?: Skill[]
+  articles?: Article[]
+  pinnedArticles?: Article[]
+  limits?: DisplayLimits
+  pending?: boolean
 }
 
-export const Home = ({ className, profile, pending = true }: HomeProps) => {
-  const pictureUrl = React.useMemo(() => (profile?.avatar as Media)?.url as string, [profile])
-  const [displayText, setDisplayText] = React.useState('')
-  const [imageLoaded, setImageLoaded] = React.useState(false)
+export function Home({
+  className,
+  profile,
+  projects = [],
+  experiences = [],
+  educations = [],
+  certifications = [],
+  skills = [],
+  articles = [],
+  pinnedArticles = [],
+  limits,
+}: HomeProps) {
+  const [selectedProject, setSelectedProject] = useState<ProjectDoc | null>(null)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
-  React.useEffect(() => {
-    const progressiveText = profile?.progressiveText as string
-    let i = 0
-    const timer = setInterval(() => {
-      if (i < progressiveText?.length) {
-        setDisplayText(progressiveText.slice(0, i + 1))
-        i++
-      } else {
-        clearInterval(timer)
-      }
-    }, 100)
-    return () => clearInterval(timer)
-  }, [])
+  const rootRef = useRef<HTMLDivElement>(null)
+  const marqueeTweenRef = useRef<gsap.core.Tween | null>(null)
 
-  const [expandedJobs, setExpandedJobs] = React.useState<number[]>([])
+  const handle = profile?.identifier || 'Portfolio'
+  const displayName = profile?.fullName || handle
+  const contactEmail = getContactEmail(profile)
+  const githubUrl = profile?.github || undefined
+  const linkedinUrl = profile?.linkedin || undefined
+  const twitterUrl = profile?.twitter || undefined
 
-  const toggleJob = (index: number) => {
-    setExpandedJobs((prev) =>
-      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
-    )
-  }
+  const nameWords = displayName.trim().split(/\s+/)
+  const lastWord = nameWords.length > 1 ? (nameWords.pop() ?? null) : null
+  const leadingName = nameWords.join(' ')
 
-  // Effect to handle case where image is already cached or no image exists
-  React.useEffect(() => {
-    if (!pictureUrl) {
-      setImageLoaded(true)
-      return
+  const specificSkills = useMemo(
+    () => skills.filter((skill) => skill.kind === 'specific'),
+    [skills],
+  )
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to('[data-gsap="scroll-progress"]', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2,
+          },
+        })
+
+        const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
+        heroTl
+          .from('[data-gsap="hero-badge"]', { y: 16, opacity: 0, duration: 0.6 })
+          .from(
+            '[data-gsap="hero-line"]',
+            { yPercent: 115, opacity: 0, duration: 0.85, stagger: 0.1 },
+            '-=0.35',
+          )
+          .from('[data-gsap="hero-sub"]', { y: 20, opacity: 0, duration: 0.65 }, '-=0.5')
+          .from('[data-gsap="hero-bio"]', { y: 20, opacity: 0, duration: 0.65 }, '-=0.5')
+          .from('[data-gsap="hero-chip"]', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06 }, '-=0.45')
+          .from('[data-gsap="hero-cta"]', { y: 16, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.4')
+          .from('[data-gsap="hero-media"]', { opacity: 0, scale: 0.97, duration: 0.85 }, '-=0.75')
+          .from(
+            '[data-gsap="collage-tile"]',
+            {
+              scale: 0.82,
+              opacity: 0,
+              duration: 0.7,
+              stagger: { amount: 0.65, from: 'center' },
+              ease: 'back.out(1.4)',
+            },
+            '-=0.7',
+          )
+          .from('[data-gsap="kpi-card"]', { y: 18, opacity: 0, duration: 0.55, stagger: 0.08 }, '-=0.45')
+
+        gsap.to('[data-gsap="collage-img"]', {
+          scale: 1.07,
+          duration: 3.6,
+          stagger: { each: 0.4, from: 'random', repeat: -1, yoyo: true },
+          ease: 'sine.inOut',
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="kpi-number"]').forEach((el) => {
+          const target = Number(el.dataset.target || '0')
+          if (!Number.isFinite(target) || target <= 0) return
+          const suffix = el.dataset.suffix || ''
+          const pad = Number(el.dataset.pad || '0')
+          const counter = { val: 0 }
+          gsap.to(counter, {
+            val: target,
+            duration: 1.4,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 92%',
+              once: true,
+            },
+            onUpdate: () => {
+              const rounded = Math.round(counter.val)
+              const formatted = pad > 0 ? String(rounded).padStart(pad, '0') : String(rounded)
+              el.textContent = `${formatted}${suffix}`
+            },
+          })
+        })
+
+        const marqueeTrack = document.querySelector<HTMLElement>('[data-gsap="marquee-track"]')
+        if (marqueeTrack) {
+          marqueeTweenRef.current = gsap.to(marqueeTrack, {
+            xPercent: -50,
+            duration: 30,
+            repeat: -1,
+            ease: 'none',
+          })
+        }
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="section-head"]').forEach((el) => {
+          gsap.from(el, {
+            y: 28,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="project-card"]').forEach((card, idx) => {
+          gsap.from(card, {
+            y: 36,
+            opacity: 0,
+            duration: 0.75,
+            delay: (idx % 2) * 0.06,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 88%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="project-img"]').forEach((img) => {
+          gsap.fromTo(
+            img,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: img,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            },
+          )
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-gsap="exp-item"]').forEach((item) => {
+          gsap.from(item, {
+            x: -20,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: item,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        const credCards = gsap.utils.toArray<HTMLElement>('[data-gsap="cred-card"]')
+        if (credCards.length > 0) {
+          gsap.from(credCards, {
+            y: 24,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.07,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap="cred-grid"]',
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        }
+
+        const skillTiles = gsap.utils.toArray<HTMLElement>('[data-gsap="skill-tile"]')
+        if (skillTiles.length > 0) {
+          gsap.from(skillTiles, {
+            y: 20,
+            opacity: 0,
+            duration: 0.5,
+            stagger: { amount: 0.45, from: 'start' },
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap="skills-grid"]',
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        }
+
+        gsap.from('[data-gsap="contact-panel"]', {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '[data-gsap="contact-panel"]',
+            start: 'top 86%',
+            once: true,
+          },
+        })
+      })
+    },
+    { scope: rootRef, dependencies: [projects.length, experiences.length, skills.length] },
+  )
+
+  const scrollToSection = (id: string) => {
+    setMobileNavOpen(false)
+    const target = document.getElementById(id)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-
-    // Safety timeout to clear loading state no matter what after 5s
-    const safetyTimeout = setTimeout(() => {
-      setImageLoaded(true)
-    }, 5000)
-
-    // Check if image is already cached
-    const img = new Image()
-    img.src = pictureUrl
-    if (img.complete) {
-      setImageLoaded(true)
-      clearTimeout(safetyTimeout)
-    }
-
-    return () => clearTimeout(safetyTimeout)
-  }, [pictureUrl])
-
-  if (pending || (pictureUrl && !imageLoaded)) {
-    return (
-      <div className={cn('flex items-center justify-center h-screen', className)}>
-        <p className="text-lg text-muted-foreground">Loading...</p>
-        {/* Preload the image invisible to trigger onLoad */}
-        {pictureUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={pictureUrl}
-            alt="preloading"
-            style={{ display: 'none' }}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageLoaded(true)}
-          />
-        )}
-      </div>
-    )
   }
 
   return (
-    <div className={cn('space-y-8', className)}>
-      <div className="flex flex-col xl:flex-row items-center text-center gap-8">
-        <AvatarGroup
-          className="flex justify-center p-4"
-          size={250}
-          overlap={50}
-          avatars={[
-            {
-              src: (profile?.avatar as Media)?.url as string,
-              fallback: '?',
-              alt: (profile?.avatar as Media)?.alt as string,
-            },
-          ]}
+    <div
+      ref={rootRef}
+      className={cn(
+        'portfolio relative min-h-screen bg-background text-foreground [overflow-x:clip]',
+        className,
+      )}
+    >
+      <SplashScreen displayName={displayName} />
+
+      <div
+        data-gsap="scroll-progress"
+        className="fixed left-0 top-0 z-50 h-[2px] w-full origin-left scale-x-0 bg-signal"
+        aria-hidden="true"
+      />
+
+      <div className="px-[15px] sm:px-6">
+        <div className="container mx-auto border-x border-border">
+          <PortfolioHeader
+            handle={handle}
+            displayName={displayName}
+            contactEmail={contactEmail}
+            mobileNavOpen={mobileNavOpen}
+            onMobileNavOpenChange={setMobileNavOpen}
+            onScrollToSection={scrollToSection}
+          />
+
+          <main>
+        <HeroSection
+          profile={profile}
+          leadingName={leadingName}
+          lastWord={lastWord}
+          contactEmail={contactEmail}
+          githubUrl={githubUrl}
+          linkedinUrl={linkedinUrl}
+          twitterUrl={twitterUrl}
+          specificSkills={specificSkills}
+          marqueeTweenRef={marqueeTweenRef}
+          onScrollToSection={scrollToSection}
         />
-        <div className="flex flex-col gap-2">
-          <h1 className="text-md sm:text-2xl font-bold text-primary glow-text">
-            {displayText}
-            <span className="cursor-blink">|</span>
-          </h1>
-          {/* identifier */}
-          {/* <p
-            className="text-sm sm:text-xl"
-            dangerouslySetInnerHTML={{ __html: profile?.identifier as string }}
-          ></p> */}
-          {/* description */}
-          <p
-            className="text-sm sm:text-xl font-bold"
-            dangerouslySetInnerHTML={{ __html: profile?.description as string }}
-          ></p>
-          {/* titles */}
-          <div>
-            {profile?.titles?.map((title: { text?: string | null }, index: number) => (
-              <span key={index} className="text-sm sm:text-xl text-muted-foreground">
-                {title.text} {index < (profile?.titles?.length as number) - 1 && ' | '}
-              </span>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 w-full lg:w-fit mx-auto mt-4">
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(profile.github as string, '_blank')}
-            >
-              <Github size={16} className="mr-2" />
-              GitHub
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(profile.linkedin as string, '_blank')}
-            >
-              <Linkedin size={16} className="mr-2" />
-              LinkedIn
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-cyan-600 text-cyan-400 hover:bg-cyan-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(profile.twitter as string, '_blank')}
-            >
-              <TwitterLogoIcon className="mr-2" /> Twitter
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-red-400 text-red-400 hover:bg-red-400 hover:text-foreground bg-transparent"
-              onClick={() => window.open(`mailto:${(profile.user as User)?.email}`, '_self')}
-            >
-              <Mail size={16} className="mr-2" />
-              Contact
-            </Button>
-          </div>
+
+        <ProjectsSection
+          projects={projects}
+          maxProjects={limits?.maxProjects}
+          onSelectProject={setSelectedProject}
+        />
+
+        <JourneySection
+          experiences={experiences}
+          educations={educations}
+          certifications={certifications}
+          maxExperiences={limits?.maxExperiences}
+          maxCertifications={limits?.maxCertifications}
+        />
+
+        <SkillsSection specificSkills={specificSkills} maxSkills={limits?.maxSkills} />
+
+        <LatestArticlesSection articles={articles} pinnedArticles={pinnedArticles} />
+
+        <ContactSection
+          displayName={displayName}
+          contactEmail={contactEmail}
+          githubUrl={githubUrl}
+          linkedinUrl={linkedinUrl}
+          twitterUrl={twitterUrl}
+        />
+
+        <footer className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-8 lg:px-12">
+          <span>
+            © {new Date().getFullYear()} {displayName}
+          </span>
+          {profile?.location && <span>{profile.location}</span>}
+        </footer>
+          </main>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-        <KPIEntry
-          icon={<Code className="text-purple-400" size={24} />}
-          title="Projects"
-          value={profile?.projectsCount?.toString()}
-          unit="Completed projects"
-          textColor="text-purple-400"
-        />
-        <KPIEntry
-          icon={<Zap className="text-green-400" size={24} />}
-          title="Experience"
-          value={profile?.experienceYearsCount?.toString()}
-          unit="Years coding"
-          textColor="text-green-400"
-        />
-        <KPIEntry
-          icon={<Coffee className="text-blue-400" size={24} />}
-          title="Cups"
-          value="∞"
-          unit="Cups consumed"
-          textColor="text-blue-400"
-        />
-      </div>
-
-      {/* Work Experience Section */}
-      <div className="mb-12">
-        <h2 className="text-2xl font-bold text-orange-400 mb-6 flex items-center gap-2">
-          <span className="text-green-400">$</span> ./experience --show
-        </h2>
-        {/** Track expanded jobs in state */}
-        <div className="space-y-6">
-          {profile?.experiences &&
-            profile?.experiences.length > 0 &&
-            (profile?.experiences as Experience[])
-              ?.sort(
-                (a: Experience, b: Experience) =>
-                  new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-              )
-              .map((job: Experience, index: number) => (
-                <ExperienceEntry
-                  key={index}
-                  job={job}
-                  isExpanded={expandedJobs.includes(index)}
-                  onToggle={() => toggleJob(index)}
-                />
-              ))}
-        </div>
-      </div>
-
-      {/* Education Section */}
-      <div className="mb-12">
-        <h2 className="text-2xl font-bold text-orange-400 mb-6 flex items-center gap-2">
-          <span className="text-green-400">$</span> ./education --list
-        </h2>
-        <div className="space-y-6">
-          {profile?.educations &&
-            profile?.educations.length > 0 &&
-            (profile?.educations as Education[])?.map((education: Education) => (
-              <EducationEntry key={education.id} education={education} />
-            ))}
-        </div>
-      </div>
-
-      {/* Licenses & Certifications Section */}
-      <div className="mb-12">
-        <h2 className="text-2xl font-bold text-orange-400 mb-6 flex items-center gap-2">
-          <span className="text-green-400">$</span> ./certifications --verify
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {profile?.certifications &&
-            profile.certifications.length > 0 &&
-            (profile?.certifications as Certification[])?.map(
-              (cert: Certification, index: number) => (
-                <CertificationEntry key={index} cert={cert} />
-              ),
-            )}
-        </div>
-      </div>
-      <ReadyToCollaborate />
+      <ProjectDialog project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>
   )
 }

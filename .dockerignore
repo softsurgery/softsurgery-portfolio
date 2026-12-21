@@ -1,0 +1,34 @@
+# Dependencies & build outputs
+node_modules
+.next
+out
+build
+dist
+
+# Git & editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Environment & secrets (pass at runtime via env_file / -e)
+.env
+.env.*
+!.env.example
+test.env
+
+# Logs, caches & test artifacts
+npm-debug.log*
+*.tsbuildinfo
+coverage
+test-results
+playwright-report
+blob-report
+.DS_Store
+*.pem
+
+# Docker files
+Dockerfile*
+docker-compose*
+.dockerignore
+deploy.sh
