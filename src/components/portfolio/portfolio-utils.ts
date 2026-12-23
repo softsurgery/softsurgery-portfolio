@@ -38,6 +38,9 @@ export function getContactEmail(profile?: User): string | undefined {
 }
 
 export function getProjectImageUrl(project: ProjectDoc): string | undefined {
+  if (typeof project.cover === 'object' && project.cover !== null && project.cover.url) {
+    return project.cover.url
+  }
   if (!project.image?.length) return undefined
   const first = project.image[0]
   if (typeof first === 'object' && first !== null && 'url' in first) {

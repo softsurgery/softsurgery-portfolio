@@ -1,8 +1,8 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react'
-import { motion, type PanInfo } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 import {
@@ -21,7 +21,6 @@ import {
   SkillIcon,
 } from './PortfolioPrimitives'
 import {
-  CHIP_PALETTES,
   formatYear,
   getProjectImageUrl,
   getProjectStack,
@@ -30,166 +29,239 @@ import {
 interface ProjectsSectionProps {
   projects: ProjectDoc[]
   maxProjects?: number | null
-  onSelectProject: (project: ProjectDoc) => void
+  onSelectProject?: (project: ProjectDoc) => void
 }
 
-const AUTOPLAY_INTERVAL_MS = 6000
+const STATUS_LABELS: Record<string, string> = {
+  'in-progress': 'In progress',
+  completed: 'Live',
+  maintained: 'Maintained',
+  'on-hold': 'On hold',
+  archived: 'Archived',
+}
+
+const LIVE_STATUSES = new Set(['completed', 'maintained'])
 
 export function ProjectsSection({
   projects,
-  onSelectProject,
 }: ProjectsSectionProps) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [isHovered, setIsHovered] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  })
+  const [isDragging, setIsDragging] = useState(false)
+  const [canScrollPrev, setCanScrollPrev] = useState(false)
+  const [canScrollNext, setCanScrollNext] = useState(projects.length > 3)
 
-  const total = projects.length
-  const safeIndex = total > 0 ? activeIndex % total : 0
-
-  const goTo = useCallback(
-    (nextIndex: number) => {
-      if (total <= 1) return
-      const normalized = ((nextIndex % total) + total) % total
-      setActiveIndex(normalized)
-    },
-    [total],
-  )
-
-  const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex])
-  const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex])
+  const updateScrollBounds = useCallback(() => {
+    const el = trackRef.current
+    if (!el) return
+    const maxScroll = el.scrollWidth - el.clientWidth
+    setCanScrollPrev(el.scrollLeft > 4)
+    setCanScrollNext(maxScroll > 4 && el.scrollLeft < maxScroll - 4)
+  }, [])
 
   useEffect(() => {
-    if (total <= 1 || isHovered) return
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return
-    }
-    const timer = window.setInterval(goNext, AUTOPLAY_INTERVAL_MS)
-    return () => window.clearInterval(timer)
-  }, [goNext, isHovered, total])
+    updateScrollBounds()
+    window.addEventListener('resize', updateScrollBounds)
+    return () => window.removeEventListener('resize', updateScrollBounds)
+  }, [projects.length, updateScrollBounds])
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (total <= 1) return
-    if (info.offset.x < -50 || info.velocity.x < -300) {
-      goNext()
-    } else if (info.offset.x > 50 || info.velocity.x > 300) {
-      goPrev()
-    }
+  const scrollByCard = (direction: -1 | 1) => {
+    const el = trackRef.current
+    if (!el) return
+    const firstCard = el.querySelector<HTMLElement>('[data-carousel-card]')
+    const step = firstCard ? firstCard.offsetWidth + 1 : el.clientWidth * 0.8
+    el.scrollBy({ left: direction * step, behavior: 'smooth' })
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      goPrev()
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      goNext()
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    const el = trackRef.current
+    if (!el) return
+    dragRef.current = {
+      isDown: true,
+      startX: e.clientX,
+      scrollLeft: el.scrollLeft,
+      moved: false,
     }
+    setIsDragging(true)
   }
 
-  const currentProject = projects[safeIndex]
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.isDown) return
+    const el = trackRef.current
+    if (!el) return
+    const dx = e.clientX - dragRef.current.startX
+    if (Math.abs(dx) > 5) {
+      dragRef.current.moved = true
+    }
+    el.scrollLeft = dragRef.current.scrollLeft - dx
+  }
+
+  const endDrag = () => {
+    if (!dragRef.current.isDown) return
+    dragRef.current.isDown = false
+    setIsDragging(false)
+  }
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      e.preventDefault()
+      e.stopPropagation()
+      dragRef.current.moved = false
+    }
+  }
 
   return (
     <section id="projects" className="border-b border-border">
       <div className="border-b border-border px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-        <SectionHeader
-          index="01"
-          eyebrow="Selected Work"
-          title="Projects & Platforms"
-          description="Production systems, developer tools, and interfaces shipped from architecture to deployment."
-        />
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <SectionHeader
+            index="01"
+            eyebrow="Selected Work"
+            title="Projects & Platforms"
+            description="Production systems, developer tools, and interfaces shipped from architecture to deployment."
+          />
+
+          {projects.length > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => scrollByCard(-1)}
+                disabled={!canScrollPrev}
+                aria-label="Previous projects"
+                className="size-9 rounded-[3px] border-border"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => scrollByCard(1)}
+                disabled={!canScrollNext}
+                aria-label="Next projects"
+                className="size-9 rounded-[3px] border-border"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {total === 0 ? (
+      {projects.length === 0 ? (
         <EmptyState message="No projects published in the database yet." />
       ) : (
-        <div
-          data-gsap="project-card"
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Projects carousel"
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          className="relative overflow-hidden bg-background focus:outline-none"
-        >
-          <motion.div
-            className={cn('flex', total > 1 && 'cursor-grab active:cursor-grabbing')}
-            animate={{ x: `-${safeIndex * 100}%` }}
-            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            drag={total > 1 ? 'x' : false}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.12}
-            onDragEnd={handleDragEnd}
+        <div data-gsap="project-card" className="overflow-hidden bg-border">
+          <div
+            ref={trackRef}
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Projects carousel"
+            onScroll={updateScrollBounds}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onPointerLeave={endDrag}
+            onClickCapture={handleClickCapture}
+            onDragStart={(e) => e.preventDefault()}
+            className={cn(
+              'flex gap-px overflow-x-auto bg-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              isDragging ? 'cursor-grabbing select-none' : 'cursor-grab',
+            )}
           >
             {projects.map((project, index) => {
               const imageUrl = getProjectImageUrl(project)
               const stack = getProjectStack(project)
               const year = formatYear(project.startDate)
-              const palette = CHIP_PALETTES[index % CHIP_PALETTES.length]
-              const isActive = index === safeIndex
+              const statusKey = project.status || 'in-progress'
+              const statusLabel = STATUS_LABELS[statusKey] || statusKey
+              const isLive = LIVE_STATUSES.has(statusKey)
+              const detailsHref = `/projects/${project.id}`
+              const firstHighlight = (project.highlights || [])
+                .map((h) => h.text)
+                .find((t): t is string => Boolean(t))
 
               return (
                 <article
                   key={project.id ?? index}
-                  aria-hidden={!isActive}
-                  inert={!isActive ? true : undefined}
-                  className={cn(
-                    'project-card group flex w-full shrink-0 flex-col bg-background',
-                    imageUrl && 'md:grid md:min-h-[440px] md:grid-cols-[1.15fr_.85fr]',
-                  )}
+                  data-carousel-card
+                  className="project-card group flex w-[85%] shrink-0 flex-col bg-background transition-colors hover:bg-card sm:w-[calc((100%-1px)/2)] lg:w-[calc((100%-2px)/3)]"
                 >
-                  {imageUrl && (
-                    <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted md:aspect-auto md:border-b-0 md:border-r">
-                      <ImageWithLoader
-                        src={imageUrl}
-                        alt={project.title}
-                        loading="eager"
-                        decoding="async"
-                        draggable={false}
-                        containerClassName="size-full"
-                        className="size-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                  <Link
+                    href={detailsHref}
+                    draggable={false}
+                    aria-label={`View ${project.title} details`}
+                    className="relative block aspect-[1200/630] w-full overflow-hidden border-b border-border bg-muted"
+                  >
+                    <ImageWithLoader
+                      src={imageUrl || '/project-card-placeholder.jpg'}
+                      alt={project.title}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      containerClassName="size-full"
+                      className={cn(
+                        'size-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]',
+                        !imageUrl && 'dark:invert',
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        'absolute left-3 top-3 rounded-full px-2 py-0.5 font-mono text-[11px] backdrop-blur',
+                        isLive
+                          ? 'bg-[#f1efea] text-[#0b0c0e]'
+                          : 'border border-white/20 bg-black/60 text-[#f1efea]',
+                      )}
+                    >
+                      {isLive ? '●' : '◐'} {statusLabel}
+                    </span>
+                  </Link>
+
+                  <div className="flex flex-1 flex-col p-6 sm:p-7 lg:p-8">
+                    <div className="flex items-center gap-3.5">
+                      <ProjectIcon
+                        project={project}
+                        className="size-12 rounded-[10px] md:size-14"
                       />
-                      <div className="bg-image-shade absolute inset-0" />
-                    </div>
-                  )}
-
-                  <div className="flex flex-1 flex-col p-6 sm:p-8 lg:p-10">
-                    <div className="flex items-center justify-between gap-3">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-[3px] border px-2.5 py-0.5 font-mono text-[11px] uppercase',
-                          palette.bg,
-                          palette.border,
-                          palette.text,
+                      <div className="min-w-0">
+                        <h3 className="truncate text-[18px] font-medium leading-tight tracking-[-0.02em] md:text-[20px]">
+                          <Link
+                            href={detailsHref}
+                            draggable={false}
+                            className="transition-colors hover:text-signal"
+                          >
+                            {project.title}
+                          </Link>
+                        </h3>
+                        {year && (
+                          <p className="mt-0.5 truncate font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                            {year}
+                          </p>
                         )}
-                      >
-                        {project.status || 'Project'}
-                        {year && ` · ${year}`}
-                      </span>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-
-                    <div className="mt-5 flex items-center gap-3.5">
-                      <ProjectIcon project={project} />
-                      <h3 className="text-2xl font-semibold tracking-tight">
-                        {project.title}
-                      </h3>
+                      </div>
                     </div>
 
                     {project.description && (
-                      <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+                      <p className="mt-3 line-clamp-3 text-[14px] leading-[1.45] text-muted-foreground">
                         {project.description}
                       </p>
                     )}
 
                     {stack.length > 0 && (
-                      <div className="mt-5 flex flex-wrap gap-1.5">
-                        {stack.map((tech) => (
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {stack.slice(0, 5).map((tech) => (
                           <span
                             key={tech.name}
-                            className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                            className="inline-flex items-center gap-1.5 border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
                           >
                             <SkillIcon
                               icon={tech.icon}
@@ -200,112 +272,58 @@ export function ProjectsSection({
                             {tech.name}
                           </span>
                         ))}
+                        {stack.length > 5 && (
+                          <span className="inline-flex items-center border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                            +{stack.length - 5}
+                          </span>
+                        )}
                       </div>
                     )}
 
-                    <div className="mt-auto flex items-center gap-2 pt-8">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onSelectProject(project)}
-                        className="h-9 rounded-[3px] border-border px-3.5 text-xs font-medium"
+                    {firstHighlight && (
+                      <div className="mt-4 border-t border-border pt-3">
+                        <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+                          {firstHighlight}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                      <Link
+                        href={detailsHref}
+                        draggable={false}
+                        className="whitespace-nowrap border border-foreground px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wider transition-colors hover:bg-foreground hover:text-background"
                       >
-                        Case study <ArrowUpRight className="ml-1 size-3.5" />
-                      </Button>
-                      {project.githubUrl && (
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon"
-                          className="size-9 rounded-[3px]"
-                        >
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`${project.title} GitHub`}
-                          >
-                            <Github className="size-4" />
-                          </a>
-                        </Button>
-                      )}
+                        [ Case study ↗ ]
+                      </Link>
                       {project.liveUrl && (
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon"
-                          className="size-9 rounded-[3px]"
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          draggable={false}
+                          className="whitespace-nowrap border border-foreground bg-foreground px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wider text-background transition-colors hover:border-signal hover:bg-signal hover:text-signal-foreground"
                         >
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`${project.title} live URL`}
-                          >
-                            <ArrowUpRight className="size-4" />
-                          </a>
-                        </Button>
+                          [ Live ↗ ]
+                        </a>
+                      )}
+                      {project.githubUrl && (
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          draggable={false}
+                          className="whitespace-nowrap border border-border px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                        >
+                          [ GitHub ↗ ]
+                        </a>
                       )}
                     </div>
                   </div>
                 </article>
               )
             })}
-          </motion.div>
-
-          {total > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-card/50 px-5 py-3.5 sm:px-8 lg:px-12">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5" role="tablist" aria-label="Select project">
-                  {projects.map((project, index) => {
-                    const isActive = index === safeIndex
-                    return (
-                      <button
-                        key={project.id ?? index}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-label={`Show project ${index + 1}: ${project.title}`}
-                        onClick={() => goTo(index)}
-                        className={cn(
-                          'h-1.5 rounded-full transition-all duration-300',
-                          isActive
-                            ? 'w-8 bg-signal'
-                            : 'w-2.5 bg-border hover:bg-muted-foreground/50',
-                        )}
-                      />
-                    )
-                  })}
-                </div>
-                <span className="hidden truncate font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">
-                  {currentProject?.title}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={goPrev}
-                  aria-label="Previous project"
-                  className="size-9 rounded-[3px] border-border"
-                >
-                  <ChevronLeft className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={goNext}
-                  aria-label="Next project"
-                  className="size-9 rounded-[3px] border-border"
-                >
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
       )}
     </section>

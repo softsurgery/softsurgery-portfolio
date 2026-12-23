@@ -336,6 +336,28 @@ export interface Project {
   isHidden?: boolean | null;
   description?: string | null;
   /**
+   * Cover image shown on project cards and detail page
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Detailed case study / write-up for the project details page
+   */
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
    * Icon URL for light mode (e.g. Devicon, Simple Icons, or Iconify SVG URL)
    */
   icon?: string | null;
@@ -648,6 +670,8 @@ export interface ProjectsSelect<T extends boolean = true> {
   status?: T;
   isHidden?: T;
   description?: T;
+  cover?: T;
+  content?: T;
   icon?: T;
   iconMedia?: T;
   darkIcon?: T;

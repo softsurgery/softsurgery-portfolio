@@ -71,6 +71,23 @@ export const Projects: CollectionConfig = {
       type: 'textarea',
     },
     {
+      name: 'cover',
+      type: 'upload',
+      relationTo: 'media',
+      required: false,
+      admin: {
+        description: 'Cover image shown on project cards and detail page',
+      },
+    },
+    {
+      name: 'content',
+      type: 'richText',
+      required: false,
+      admin: {
+        description: 'Detailed case study / write-up for the project details page',
+      },
+    },
+    {
       name: 'icon',
       type: 'text',
       admin: {

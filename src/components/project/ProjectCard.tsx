@@ -33,7 +33,9 @@ interface ProjectCardProps {
 
 export const ProjectCard = ({ project, className }: ProjectCardProps) => {
   const router = useRouter()
-  const imageUrl = (project.image?.[0] as Media)?.url
+  const coverUrl =
+    typeof project.cover === 'object' && project.cover !== null ? project.cover.url : undefined
+  const imageUrl = coverUrl || (project.image?.[0] as Media)?.url
   const skills = (project.skills as Skill[]) || []
   const status = project.status || 'in-progress'
 
