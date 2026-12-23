@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { BlocksFeature, CodeBlock, lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -11,6 +12,7 @@ import { Skills } from './collections/Skills'
 import { Certifcation } from './collections/Certifications'
 import { Projects } from './collections/Projects'
 import { Articles } from './collections/Articles'
+import { ContactMessages } from './collections/ContactMessages'
 import { storageAdapter } from './s3-adapter'
 import { SettingsGlobals } from './globals/settings.globals'
 
@@ -24,15 +26,21 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [
-    Users,
-    Media,
-    Skills,
-    Certifcation,
-    Projects,
-    Articles,
-  ],
+  collections: [Users, Media, Skills, Certifcation, Projects, Articles, ContactMessages],
   globals: [SettingsGlobals],
+  email: nodemailerAdapter({
+    defaultFromAddress: process.env.SMTP_FROM_ADDRESS || 'contact@softsurgery.online',
+    defaultFromName: process.env.SMTP_FROM_NAME || 'softsurgery',
+    transportOptions: {
+      host: process.env.SMTP_HOST || 'mail.privateemail.com',
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: (process.env.SMTP_SECURE || 'true') === 'true',
+      auth: {
+        user: process.env.SMTP_USER || 'contact@softsurgery.online',
+        pass: process.env.SMTP_PASS || '',
+      },
+    },
+  }),
   editor: lexicalEditor({
     features: ({ defaultFeatures }) => [
       ...defaultFeatures,

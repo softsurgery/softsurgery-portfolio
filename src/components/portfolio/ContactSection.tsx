@@ -21,22 +21,45 @@ export function ContactSection({
   linkedinUrl,
   twitterUrl,
 }: ContactSectionProps) {
-  const [sent, setSent] = useState(false)
+  const [sentEmail, setSentEmail] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!contactEmail) return
-    const data = new FormData(event.currentTarget)
+    if (submitting) return
+    setError(null)
+
+    const form = event.currentTarget
+    const data = new FormData(form)
     const name = String(data.get('name') || '').trim()
     const email = String(data.get('email') || '').trim()
     const message = String(data.get('message') || '').trim()
+
     if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || message.length < 10) {
+      setError('Please fill in your name, a valid email, and a message (at least 10 characters).')
       return
     }
-    setSent(true)
-    window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(
-      `Portfolio inquiry from ${name}`,
-    )}&body=${encodeURIComponent(`${message}\n\nFrom: ${name} <${email}>`)}`
+
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { error?: string }
+      if (!response.ok) {
+        setError(result.error || 'Failed to send message. Please try again.')
+        return
+      }
+      form.reset()
+      setSentEmail(email)
+    } catch {
+      setError('Network error while sending your message. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -92,20 +115,37 @@ export function ContactSection({
           </div>
 
           <form onSubmit={submit} className="bg-card px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-            {sent ? (
+            {sentEmail ? (
               <div className="grid min-h-[280px] place-items-center text-center">
                 <div>
                   <span className="mx-auto grid size-12 place-items-center bg-success/15 text-success">
                     <Check className="size-6" />
                   </span>
-                  <h3 className="mt-4 text-xl font-semibold">Message prepared</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Your email client should open to send to {displayName}.
+                  <h3 className="mt-4 text-xl font-semibold">Message sent</h3>
+                  <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                    Thanks for reaching out to {displayName}. A confirmation email has been sent to{' '}
+                    <span className="font-mono text-foreground">{sentEmail}</span>.
                   </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSentEmail(null)}
+                    className="mt-6 h-9 rounded-[3px] font-mono text-xs uppercase tracking-wider"
+                  >
+                    Send another message
+                  </Button>
                 </div>
               </div>
             ) : (
               <div className="space-y-5">
+                {error && (
+                  <p
+                    role="alert"
+                    className="border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"
+                  >
+                    {error}
+                  </p>
+                )}
                 <label className="block">
                   <span className="mb-2 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Name
@@ -115,6 +155,7 @@ export function ContactSection({
                     required
                     minLength={2}
                     maxLength={100}
+                    disabled={submitting}
                     placeholder="Your name"
                     className="h-11 rounded-[3px] border-border bg-background"
                   />
@@ -128,6 +169,7 @@ export function ContactSection({
                     type="email"
                     required
                     maxLength={255}
+                    disabled={submitting}
                     placeholder="you@company.com"
                     className="h-11 rounded-[3px] border-border bg-background"
                   />
@@ -140,17 +182,19 @@ export function ContactSection({
                     name="message"
                     required
                     minLength={10}
-                    maxLength={1000}
+                    maxLength={2000}
+                    disabled={submitting}
                     placeholder="Tell me about your project..."
                     className="min-h-32 resize-none rounded-[3px] border-border bg-background"
                   />
                 </label>
                 <Button
                   type="submit"
-                  disabled={!contactEmail}
+                  disabled={submitting}
                   className="group h-11 w-full rounded-[3px] bg-signal text-xs font-medium uppercase tracking-wider text-signal-foreground hover:bg-signal/90"
                 >
-                  <Send className="brik-send-arrow mr-2 size-3.5" /> Send Message
+                  <Send className="brik-send-arrow mr-2 size-3.5" />
+                  {submitting ? 'Sending...' : 'Send Message'}
                 </Button>
               </div>
             )}

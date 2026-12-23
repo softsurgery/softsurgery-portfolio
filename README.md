@@ -1,4 +1,4 @@
-# SoftSurgery Portfolio
+# softsurgery Portfolio
 
 Personal portfolio and blog built with **Next.js 16**, **React 19**, **Payload CMS 3**, **PostgreSQL**, and **S3-compatible object storage**.
 
@@ -37,16 +37,16 @@ Copy `.env.example` to `.env` and fill in your values:
 cp .env.example .env
 ```
 
-| Variable | Description |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string (e.g. `postgresql://user:pass@localhost:5432/postgres`) |
-| `PAYLOAD_SECRET` | Secret key used by Payload CMS |
-| `S3_ENDPOINT` | S3-compatible endpoint URL (e.g. `http://localhost:9000`) |
-| `S3_REGION` | S3 region (e.g. `us-east-1`) |
-| `S3_ACCESS_KEY` | S3 access key |
-| `S3_SECRET_KEY` | S3 secret key |
-| `S3_BUCKET_NAME` | Target media bucket name |
-| `ALLOWED_DEV_ORIGINS` | Comma-separated origins allowed in `next dev` |
+| Variable              | Description                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `DATABASE_URL`        | PostgreSQL connection string (e.g. `postgresql://user:pass@localhost:5432/postgres`) |
+| `PAYLOAD_SECRET`      | Secret key used by Payload CMS                                                       |
+| `S3_ENDPOINT`         | S3-compatible endpoint URL (e.g. `http://localhost:9000`)                            |
+| `S3_REGION`           | S3 region (e.g. `us-east-1`)                                                         |
+| `S3_ACCESS_KEY`       | S3 access key                                                                        |
+| `S3_SECRET_KEY`       | S3 secret key                                                                        |
+| `S3_BUCKET_NAME`      | Target media bucket name                                                             |
+| `ALLOWED_DEV_ORIGINS` | Comma-separated origins allowed in `next dev`                                        |
 
 ## Docker (Recommended)
 
@@ -92,14 +92,14 @@ pnpm dev
 
 Useful Payload & build scripts:
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Start Next.js dev server on port `3000` |
-| `pnpm devsafe` | Clear `.next` and start dev server |
-| `pnpm build` | Build production bundle |
-| `pnpm start` | Start production server |
-| `pnpm generate:types` | Regenerate `src/payload-types.ts` from Payload config |
-| `pnpm generate:importmap` | Regenerate Payload admin import map |
+| Command                   | Purpose                                               |
+| ------------------------- | ----------------------------------------------------- |
+| `pnpm dev`                | Start Next.js dev server on port `3000`               |
+| `pnpm devsafe`            | Clear `.next` and start dev server                    |
+| `pnpm build`              | Build production bundle                               |
+| `pnpm start`              | Start production server                               |
+| `pnpm generate:types`     | Regenerate `src/payload-types.ts` from Payload config |
+| `pnpm generate:importmap` | Regenerate Payload admin import map                   |
 
 ## Testing & Linting
 
