@@ -1,8 +1,7 @@
 'use client'
 
 import React from 'react'
-import type gsap from 'gsap'
-import { ArrowUpRight, Github, Linkedin, Mail, Twitter } from 'lucide-react'
+import { ArrowUpRight, Github, Linkedin, Twitter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
 import { cn } from '@/lib/utils'
@@ -120,19 +119,6 @@ export function HeroSection({
                   <ArrowUpRight className="brik-send-arrow ml-2 size-4" />
                 </Button>
               </span>
-              {contactEmail && (
-                <span data-gsap="hero-cta" className="inline-block">
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-[3px] border-border bg-card/85 px-6 text-xs font-medium uppercase tracking-wider backdrop-blur hover:bg-accent"
-                  >
-                    <a href={`mailto:${contactEmail}`}>
-                      <Mail className="mr-2 size-3.5" /> Contact
-                    </a>
-                  </Button>
-                </span>
-              )}
               <div data-gsap="hero-cta" className="flex items-center gap-1 pl-1">
                 {githubUrl && (
                   <Button asChild size="icon" variant="ghost" className="size-9 rounded-[3px]">
@@ -181,7 +167,10 @@ export function HeroSection({
       {specificSkills.length > 0 && (
         <div className="relative z-20 border-b border-border bg-panel">
           <div className="pb-6 pt-12 [overflow-x:clip]">
-            <div data-gsap="marquee-track" className="flex w-max items-center gap-10 px-6 sm:gap-14">
+            <div
+              data-gsap="marquee-track"
+              className="flex w-max items-center gap-10 px-6 sm:gap-14"
+            >
               {[...specificSkills, ...specificSkills].map((skill, idx) => (
                 <div
                   key={`${skill.id}-${idx}`}
