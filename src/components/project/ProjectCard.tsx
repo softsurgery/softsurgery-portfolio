@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ExternalLink, Github, Calendar } from 'lucide-react'
+import { ExternalLink, Github } from 'lucide-react'
 import { Media, Project, Skill } from '@/payload-types'
 import { useRouter } from 'next/navigation'
 import { ImageWithLoader } from '@/components/shared/ImageWithLoader'
@@ -39,14 +39,6 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
   const skills = (project.skills as Skill[]) || []
   const status = project.status || 'in-progress'
 
-  const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return null
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      year: 'numeric',
-    })
-  }
-
   return (
     <Card
       className={cn(
@@ -78,17 +70,6 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => {
             {statusLabels[status]}
           </Badge>
         </div>
-
-        {/* Date range */}
-        {(project.startDate || project.endDate) && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Calendar className="size-4" />
-            <span>
-              {formatDate(project.startDate)}
-              {project.endDate && ` - ${formatDate(project.endDate)}`}
-            </span>
-          </div>
-        )}
       </CardHeader>
 
       <CardContent>

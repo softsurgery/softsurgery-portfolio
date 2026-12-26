@@ -1,6 +1,6 @@
 'use client'
 
-import { Calendar, ExternalLink, Github } from 'lucide-react'
+import { ExternalLink, Github } from 'lucide-react'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { ArticlesShell } from '@/components/article/ArticlesShell'
 import { ProjectIcon, SkillIcon } from '@/components/portfolio/PortfolioPrimitives'
@@ -37,17 +37,6 @@ export const ProjectDetails = ({ project, profile }: ProjectDetailsProps) => {
   const statusLabel = STATUS_LABELS[statusKey] || statusKey
   const isLive = LIVE_STATUSES.has(statusKey)
 
-  const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return null
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      year: 'numeric',
-    })
-  }
-
-  const startDate = formatDate(project.startDate)
-  const endDate = formatDate(project.endDate)
-
   return (
     <ArticlesShell profile={profile} animateKey={project.id}>
       <article className="w-full">
@@ -56,19 +45,13 @@ export const ProjectDetails = ({ project, profile }: ProjectDetailsProps) => {
           className="border-b border-border bg-panel"
         >
           <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
-            <div className="mb-5 flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-              {startDate && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-signal" />
-                  {startDate} — {endDate || 'Present'}
-                </span>
-              )}
+            <div className="mb-5">
               <span
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[11px]',
+                  'inline-block px-3 py-1.5 font-sans text-xs font-semibold',
                   isLive
-                    ? 'bg-foreground text-background'
-                    : 'border border-border bg-card text-foreground',
+                    ? 'border border-border bg-[#f1efea] text-[#0b0c0e]'
+                    : 'border border-white/20 bg-black/70 text-[#f1efea]',
                 )}
               >
                 {isLive ? '●' : '◐'} {statusLabel}

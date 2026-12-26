@@ -21,7 +21,6 @@ import {
   SkillIcon,
 } from './PortfolioPrimitives'
 import {
-  formatYear,
   getProjectImageUrl,
   getProjectStack,
 } from './portfolio-utils'
@@ -181,7 +180,6 @@ export function ProjectsSection({
             {projects.map((project, index) => {
               const imageUrl = getProjectImageUrl(project)
               const stack = getProjectStack(project)
-              const year = formatYear(project.startDate)
               const statusKey = project.status || 'in-progress'
               const statusLabel = STATUS_LABELS[statusKey] || statusKey
               const isLive = LIVE_STATUSES.has(statusKey)
@@ -242,11 +240,6 @@ export function ProjectsSection({
                             {project.title}
                           </Link>
                         </h3>
-                        {year && (
-                          <p className="mt-0.5 truncate font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
-                            {year}
-                          </p>
-                        )}
                       </div>
                     </div>
 
@@ -339,7 +332,6 @@ export function ProjectDialog({
 }) {
   const imageUrl = project ? getProjectImageUrl(project) : undefined
   const stack = project ? getProjectStack(project) : []
-  const year = project ? formatYear(project.startDate) : ''
   const highlights = (project?.highlights || [])
     .map((h) => h.text)
     .filter((t): t is string => Boolean(t))
@@ -351,7 +343,7 @@ export function ProjectDialog({
           <>
             <DialogHeader className="border-b border-border p-6 sm:p-8">
               <p className="font-mono text-xs uppercase tracking-wider text-signal">
-                {[project.status, year].filter(Boolean).join(' · ')}
+                {project.status}
               </p>
               <div className="mt-1 flex items-center gap-3.5">
                 <ProjectIcon project={project} />
