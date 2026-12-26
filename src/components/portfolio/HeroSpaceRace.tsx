@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { useTheme } from 'next-themes'
 
 interface FallingStar {
   x: number
@@ -23,11 +24,18 @@ interface AmbientStar {
   color: string
 }
 
-const STAR_COLORS = ['#ffffff', '#dbeafe', '#fef3c7', '#bae6fd', '#e0e7ff', '#fce7f3']
+const DARK_STAR_COLORS = ['#ffffff', '#dbeafe', '#fef3c7', '#bae6fd', '#e0e7ff', '#fce7f3']
+const LIGHT_STAR_COLORS = ['#2d4ff9', '#64748b', '#94a3b8', '#6366f1', '#0ea5e9', '#a855f7']
 
 export function HeroSpaceRace() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const { resolvedTheme } = useTheme()
+  const isDarkRef = useRef(resolvedTheme === 'dark')
+
+  useEffect(() => {
+    isDarkRef.current = resolvedTheme === 'dark'
+  }, [resolvedTheme])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -72,7 +80,7 @@ export function HeroSpaceRace() {
       size: 0.6 + rand(i + 1001) * 1.4,
       phase: rand(i + 1501) * Math.PI * 2,
       speed: 0.8 + rand(i + 2001) * 2.2,
-      color: STAR_COLORS[i % STAR_COLORS.length],
+      color: DARK_STAR_COLORS[i % DARK_STAR_COLORS.length],
     }))
 
     // Falling stars / meteors
@@ -87,7 +95,7 @@ export function HeroSpaceRace() {
         length: 26 + rand(i * 17.3 + 1) * 75,
         size: 0.9 + rand(i * 19.1 + 4) * 1.5,
         alpha: 0.35 + rand(i * 23.7 + 8) * 0.65,
-        color: STAR_COLORS[i % STAR_COLORS.length],
+        color: DARK_STAR_COLORS[i % DARK_STAR_COLORS.length],
       }
     }
 
@@ -102,9 +110,10 @@ export function HeroSpaceRace() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       if (!reduced) elapsed += dt
+      const isDark = isDarkRef.current
 
-      // 1. Deep night-space sky
-      ctx.fillStyle = '#04060c'
+      // 1. Sky background
+      ctx.fillStyle = isDark ? '#04060c' : '#fafafa'
       ctx.fillRect(0, 0, width, height)
 
       // 2. Subtle volumetric nebulae
@@ -116,9 +125,15 @@ export function HeroSpaceRace() {
         height * 0.36,
         width * 0.58,
       )
-      neb1.addColorStop(0, 'rgba(37, 99, 235, 0.16)')
-      neb1.addColorStop(0.5, 'rgba(30, 58, 138, 0.06)')
-      neb1.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      if (isDark) {
+        neb1.addColorStop(0, 'rgba(37, 99, 235, 0.16)')
+        neb1.addColorStop(0.5, 'rgba(30, 58, 138, 0.06)')
+        neb1.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      } else {
+        neb1.addColorStop(0, 'rgba(45, 79, 249, 0.09)')
+        neb1.addColorStop(0.5, 'rgba(56, 189, 248, 0.04)')
+        neb1.addColorStop(1, 'rgba(250, 250, 250, 0)')
+      }
       ctx.fillStyle = neb1
       ctx.fillRect(0, 0, width, height)
 
@@ -130,17 +145,24 @@ export function HeroSpaceRace() {
         height * 0.58,
         width * 0.5,
       )
-      neb2.addColorStop(0, 'rgba(139, 92, 246, 0.13)')
-      neb2.addColorStop(0.55, 'rgba(56, 189, 248, 0.05)')
-      neb2.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      if (isDark) {
+        neb2.addColorStop(0, 'rgba(139, 92, 246, 0.13)')
+        neb2.addColorStop(0.55, 'rgba(56, 189, 248, 0.05)')
+        neb2.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      } else {
+        neb2.addColorStop(0, 'rgba(139, 92, 246, 0.08)')
+        neb2.addColorStop(0.55, 'rgba(56, 189, 248, 0.04)')
+        neb2.addColorStop(1, 'rgba(250, 250, 250, 0)')
+      }
       ctx.fillStyle = neb2
       ctx.fillRect(0, 0, width, height)
 
       // 3. Twinkling background stars
-      for (const s of ambientStars) {
+      for (let i = 0; i < ambientStars.length; i++) {
+        const s = ambientStars[i]
         const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase))
-        ctx.globalAlpha = twinkle * 0.8
-        ctx.fillStyle = s.color
+        ctx.globalAlpha = twinkle * (isDark ? 0.8 : 0.45)
+        ctx.fillStyle = isDark ? s.color : LIGHT_STAR_COLORS[i % LIGHT_STAR_COLORS.length]
         ctx.beginPath()
         ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2)
         ctx.fill()
@@ -162,12 +184,13 @@ export function HeroSpaceRace() {
         const tx = st.x - (st.vx / norm) * st.length
         const ty = st.y - (st.vy / norm) * st.length
 
+        const headColor = isDark ? '#ffffff' : LIGHT_STAR_COLORS[i % LIGHT_STAR_COLORS.length]
         const grad = ctx.createLinearGradient(tx, ty, st.x, st.y)
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0)')
-        grad.addColorStop(0.7, st.color)
-        grad.addColorStop(1, '#ffffff')
+        grad.addColorStop(0, isDark ? 'rgba(255, 255, 255, 0)' : 'rgba(45, 79, 249, 0)')
+        grad.addColorStop(0.7, isDark ? st.color : LIGHT_STAR_COLORS[i % LIGHT_STAR_COLORS.length])
+        grad.addColorStop(1, headColor)
 
-        ctx.globalAlpha = st.alpha
+        ctx.globalAlpha = isDark ? st.alpha : st.alpha * 0.45
         ctx.strokeStyle = grad
         ctx.lineWidth = st.size
         ctx.lineCap = 'round'
@@ -177,7 +200,7 @@ export function HeroSpaceRace() {
         ctx.stroke()
 
         // Bright head
-        ctx.fillStyle = '#ffffff'
+        ctx.fillStyle = headColor
         ctx.beginPath()
         ctx.arc(st.x, st.y, st.size * 0.9, 0, Math.PI * 2)
         ctx.fill()

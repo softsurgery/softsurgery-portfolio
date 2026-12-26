@@ -342,7 +342,6 @@ export function Home({
           <span>
             © {new Date().getFullYear()} {displayName}
           </span>
-          {profile?.location && <span>{profile.location}</span>}
         </footer>
           </main>
         </div>

@@ -3,7 +3,9 @@
 import React from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, ChevronRight, Menu } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
+import { ThemeSwitcher } from '@/components/ui/theme-switcher'
 import {
   Sheet,
   SheetContent,
@@ -31,6 +33,8 @@ export function PortfolioHeader({
   onMobileNavOpenChange,
   onScrollToSection,
 }: PortfolioHeaderProps) {
+  const { theme, setTheme } = useTheme()
+
   return (
     <header className="sticky top-0 z-30 h-[44px] border-b border-border bg-background/95 backdrop-blur-md lg:h-[50px]">
       <div className="flex h-full items-center justify-between px-4 lg:px-7">
@@ -78,7 +82,12 @@ export function PortfolioHeader({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
+          {/* <ThemeSwitcher
+            value={(theme as 'light' | 'dark' | 'system') ?? 'dark'}
+            onChange={setTheme}
+            defaultValue="dark"
+          /> */}
           {contactEmail && (
             <Button
               asChild

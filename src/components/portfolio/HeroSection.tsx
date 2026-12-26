@@ -41,7 +41,7 @@ export function HeroSection({
       <section id="overview" className="relative overflow-hidden border-b border-border">
         <div aria-hidden="true" className="absolute inset-0 z-0">
           <HeroSpaceRace />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04060c]/85 via-[#04060c]/55 to-[#04060c]/20" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/90 via-background/60 to-background/20 dark:from-[#04060c]/85 dark:via-[#04060c]/55 dark:to-[#04060c]/20" />
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-end">
@@ -162,7 +162,7 @@ export function HeroSection({
           <div className="relative flex w-full items-end justify-end md:w-1/2 md:self-end">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-6 rounded-full opacity-50 blur-3xl"
+              className="pointer-events-none absolute -inset-6 rounded-full opacity-35 blur-3xl dark:opacity-50"
               style={{
                 background:
                   'radial-gradient(circle at 55% 45%, rgba(168,85,247,0.28), rgba(56,189,248,0.18) 55%, transparent 78%)',
@@ -172,7 +172,7 @@ export function HeroSection({
               src="/hero-illustration.png"
               alt="Developer workspace illustration"
               containerClassName="w-full"
-              className="relative block h-auto w-full select-none object-contain object-bottom drop-shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
+              className="relative block h-auto w-full select-none object-contain object-bottom drop-shadow-[0_18px_36px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
             />
           </div>
         </div>

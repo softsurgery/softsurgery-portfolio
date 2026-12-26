@@ -6,6 +6,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { cn } from '@/lib/utils'
+import { ContactSection } from '@/components/portfolio/ContactSection'
 import { PortfolioHeader } from '@/components/portfolio/PortfolioHeader'
 import { getContactEmail } from '@/components/portfolio/portfolio-utils'
 import type { User } from '@/payload-types'
@@ -32,9 +33,19 @@ export function ArticlesShell({
   const handle = profile?.identifier || 'Portfolio'
   const displayName = profile?.fullName || handle
   const contactEmail = getContactEmail(profile ?? undefined)
+  const githubUrl = profile?.github || undefined
+  const linkedinUrl = profile?.linkedin || undefined
+  const twitterUrl = profile?.twitter || undefined
 
   const handleNavigateSection = (id: string) => {
     setMobileNavOpen(false)
+    if (id === 'contact') {
+      const target = document.getElementById('contact')
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
     if (id === 'overview') {
       router.push('/')
       return
@@ -126,11 +137,18 @@ export function ArticlesShell({
 
           <main className="flex-1">{children}</main>
 
-          <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-6 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-8 lg:px-12">
+          <ContactSection
+            displayName={displayName}
+            contactEmail={contactEmail}
+            githubUrl={githubUrl}
+            linkedinUrl={linkedinUrl}
+            twitterUrl={twitterUrl}
+          />
+
+          <footer className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-8 lg:px-12">
             <span>
               © {new Date().getFullYear()} {displayName}
             </span>
-            {profile?.location && <span>{profile.location}</span>}
           </footer>
         </div>
       </div>
