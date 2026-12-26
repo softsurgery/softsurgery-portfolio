@@ -216,10 +216,10 @@ export function ProjectsSection({
                     />
                     <span
                       className={cn(
-                        'absolute left-3 top-3 rounded-full px-2 py-0.5 font-mono text-[11px] backdrop-blur',
+                        'absolute left-0 top-0 px-3 py-1.5 font-sans text-xs font-semibold backdrop-blur',
                         isLive
-                          ? 'bg-[#f1efea] text-[#0b0c0e]'
-                          : 'border border-white/20 bg-black/60 text-[#f1efea]',
+                          ? 'border-b border-r border-border bg-[#f1efea] text-[#0b0c0e]'
+                          : 'border-b border-r border-white/20 bg-black/70 text-[#f1efea]',
                       )}
                     >
                       {isLive ? '●' : '◐'} {statusLabel}
